@@ -1,0 +1,23 @@
+{
+  "flask": {
+    "base_url": "http://192.168.1.50:5001",
+    "capture_token": "REPLACE_WITH_THE_CAPTURE_TOKEN"
+  },
+  "model": {
+    "backend": "color",
+    "groq": {
+      "api_key": "REPLACE_WITH_YOUR_GROQ_API_KEY",
+      "model": "meta-llama/llama-4-scout-17b-16e-instruct"
+    },
+    "gemini": {
+      "api_key": "REPLACE_WITH_YOUR_GOOGLE_AI_STUDIO_KEY",
+      "model": "gemini-2.0-flash"
+    }
+  },
+  "detector": {
+    "stable_fraction": 0.55,
+    "stable_seconds": 1.0
+  },
+  "save_captures": true,
+  "notify_sound": true
+}

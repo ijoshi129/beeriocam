@@ -1,0 +1,1587 @@
+[
+  {
+    "game": "Super Mario Kart",
+    "game_id": "snes",
+    "year": 1992,
+    "tracks": [
+      {
+        "name": "Mario Circuit 1",
+        "slug": "snes_mario_circuit_1",
+        "wiki_file": "MKT Icon SNES Mario Circuit 1.png"
+      },
+      {
+        "name": "Mario Circuit 2",
+        "slug": "snes_mario_circuit_2",
+        "wiki_file": "MKT Icon SNES Mario Circuit 2.png"
+      },
+      {
+        "name": "Mario Circuit 3",
+        "slug": "snes_mario_circuit_3",
+        "wiki_file": "MKT Icon SNES Mario Circuit 3.png"
+      },
+      {
+        "name": "Mario Circuit 4",
+        "slug": "snes_mario_circuit_4",
+        "wiki_file": "SMK BG Mario Circuit.png"
+      },
+      {
+        "name": "Donut Plains 1",
+        "slug": "snes_donut_plains_1",
+        "wiki_file": "MKT Icon SNES Donut Plains 1.png"
+      },
+      {
+        "name": "Donut Plains 2",
+        "slug": "snes_donut_plains_2",
+        "wiki_file": "MKT Icon SNES Donut Plains 2.png"
+      },
+      {
+        "name": "Donut Plains 3",
+        "slug": "snes_donut_plains_3",
+        "wiki_file": "MKT Icon SNES Donut Plains 3.png"
+      },
+      {
+        "name": "Ghost Valley 1",
+        "slug": "snes_ghost_valley_1",
+        "wiki_file": "MKT Icon SNES Ghost Valley 1.png"
+      },
+      {
+        "name": "Ghost Valley 2",
+        "slug": "snes_ghost_valley_2",
+        "wiki_file": "MKT Icon SNES Ghost Valley 2.png"
+      },
+      {
+        "name": "Ghost Valley 3",
+        "slug": "snes_ghost_valley_3",
+        "wiki_file": "SMK BG Ghost Valley.png"
+      },
+      {
+        "name": "Bowser Castle 1",
+        "slug": "snes_bowser_castle_1",
+        "wiki_file": "SMK BG Bowser Castle.png"
+      },
+      {
+        "name": "Bowser Castle 2",
+        "slug": "snes_bowser_castle_2",
+        "wiki_file": "SMK BG Bowser Castle.png"
+      },
+      {
+        "name": "Bowser Castle 3",
+        "slug": "snes_bowser_castle_3",
+        "wiki_file": "MKT Icon SNES Bowser Castle 3.png"
+      },
+      {
+        "name": "Koopa Beach 1",
+        "slug": "snes_koopa_beach_1",
+        "wiki_file": "SMK BG Koopa Beach.png"
+      },
+      {
+        "name": "Koopa Beach 2",
+        "slug": "snes_koopa_beach_2",
+        "wiki_file": "MKT Icon SNES Koopa Troopa Beach 2.png"
+      },
+      {
+        "name": "Choco Island 1",
+        "slug": "snes_choco_island_1",
+        "wiki_file": "MKT Icon SNES Choco Island 1.png"
+      },
+      {
+        "name": "Choco Island 2",
+        "slug": "snes_choco_island_2",
+        "wiki_file": "MKT Icon SNES Choco Island 2.png"
+      },
+      {
+        "name": "Vanilla Lake 1",
+        "slug": "snes_vanilla_lake_1",
+        "wiki_file": "MKT Icon SNES Vanilla Lake 1.png"
+      },
+      {
+        "name": "Vanilla Lake 2",
+        "slug": "snes_vanilla_lake_2",
+        "wiki_file": "MKT Icon SNES Vanilla Lake 2.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "snes_rainbow_road",
+        "wiki_file": "MKT Icon SNES Rainbow Road.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart 64",
+    "game_id": "n64",
+    "year": 1996,
+    "tracks": [
+      {
+        "name": "Luigi Raceway",
+        "slug": "n64_luigi_raceway",
+        "wiki_file": "MKT Icon N64 Luigi Raceway.png"
+      },
+      {
+        "name": "Moo Moo Farm",
+        "slug": "n64_moo_moo_farm",
+        "wiki_file": "MK64 Moo Moo Farm Icon.png"
+      },
+      {
+        "name": "Koopa Troopa Beach",
+        "slug": "n64_koopa_troopa_beach",
+        "wiki_file": "MKT Icon N64 Koopa Troopa Beach.png"
+      },
+      {
+        "name": "Kalimari Desert",
+        "slug": "n64_kalimari_desert",
+        "wiki_file": "MKT Icon N64 Kalimari Desert.png"
+      },
+      {
+        "name": "Toad's Turnpike",
+        "slug": "n64_toads_turnpike",
+        "wiki_file": "MK64 Toad's Turnpike Icon.png"
+      },
+      {
+        "name": "Frappe Snowland",
+        "slug": "n64_frappe_snowland",
+        "wiki_file": "MKT Icon N64 Frappe Snowland.png"
+      },
+      {
+        "name": "Choco Mountain",
+        "slug": "n64_choco_mountain",
+        "wiki_file": "MKT Icon N64 Choco Mountain.png"
+      },
+      {
+        "name": "Mario Raceway",
+        "slug": "n64_mario_raceway",
+        "wiki_file": "MKT Icon N64 Mario Raceway.png"
+      },
+      {
+        "name": "Wario Stadium",
+        "slug": "n64_wario_stadium",
+        "wiki_file": "MK64 Wario Stadium Icon.png"
+      },
+      {
+        "name": "Sherbet Land",
+        "slug": "n64_sherbet_land",
+        "wiki_file": "MK64 Sherbert Land Icon.png"
+      },
+      {
+        "name": "Royal Raceway",
+        "slug": "n64_royal_raceway",
+        "wiki_file": "MKT Icon N64 Royal Raceway.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "n64_bowsers_castle",
+        "wiki_file": "MK64 Bowser Castle Icon.png"
+      },
+      {
+        "name": "DK's Jungle Parkway",
+        "slug": "n64_dks_jungle_parkway",
+        "wiki_file": "MK64 DK Jungle Parkway Icon.png"
+      },
+      {
+        "name": "Yoshi Valley",
+        "slug": "n64_yoshi_valley",
+        "wiki_file": "MKT Icon N64 Yoshi Valley.png"
+      },
+      {
+        "name": "Banshee Boardwalk",
+        "slug": "n64_banshee_boardwalk",
+        "wiki_file": "MK64 Banshee Boardwalk Icon.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "n64_rainbow_road",
+        "wiki_file": "MK64 Rainbow Road Icon.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart: Super Circuit",
+    "game_id": "gba",
+    "year": 2001,
+    "tracks": [
+      {
+        "name": "Peach Circuit",
+        "slug": "gba_peach_circuit",
+        "wiki_file": "MKT Icon GBA Peach Circuit.png"
+      },
+      {
+        "name": "Shy Guy Beach",
+        "slug": "gba_shy_guy_beach",
+        "wiki_file": "MKSC Shy Guy Beach Starting Line.png"
+      },
+      {
+        "name": "Riverside Park",
+        "slug": "gba_riverside_park",
+        "wiki_file": "MKT Icon GBA Riverside Park.png"
+      },
+      {
+        "name": "Bowser Castle 1",
+        "slug": "gba_bowser_castle_1",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 1.png"
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "gba_mario_circuit",
+        "wiki_file": "MKSC Mario Circuit Starting Line.png"
+      },
+      {
+        "name": "Boo Lake",
+        "slug": "gba_boo_lake",
+        "wiki_file": "MKT Icon GBA Boo Lake.png"
+      },
+      {
+        "name": "Cheese Land",
+        "slug": "gba_cheese_land",
+        "wiki_file": "MKSC Cheese Land Starting Line.png"
+      },
+      {
+        "name": "Bowser Castle 2",
+        "slug": "gba_bowser_castle_2",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 2.png"
+      },
+      {
+        "name": "Luigi Circuit",
+        "slug": "gba_luigi_circuit",
+        "wiki_file": "MKT Icon GBA Luigi Circuit.png"
+      },
+      {
+        "name": "Sky Garden",
+        "slug": "gba_sky_garden",
+        "wiki_file": "MKT Icon GBA Sky Garden.png"
+      },
+      {
+        "name": "Cheep-Cheep Island",
+        "slug": "gba_cheep_cheep_island",
+        "wiki_file": "MKT Icon GBA Cheep-Cheep Island.png"
+      },
+      {
+        "name": "Sunset Wilds",
+        "slug": "gba_sunset_wilds",
+        "wiki_file": "MKT Icon GBA Sunset Wilds.png"
+      },
+      {
+        "name": "Snow Land",
+        "slug": "gba_snow_land",
+        "wiki_file": "MKT Icon GBA Snow Land.png"
+      },
+      {
+        "name": "Ribbon Road",
+        "slug": "gba_ribbon_road",
+        "wiki_file": "MKSC Ribbon Road Starting Line.png"
+      },
+      {
+        "name": "Yoshi Desert",
+        "slug": "gba_yoshi_desert",
+        "wiki_file": "MKT Icon GBA Yoshi Desert.png"
+      },
+      {
+        "name": "Bowser Castle 3",
+        "slug": "gba_bowser_castle_3",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 3.png"
+      },
+      {
+        "name": "Lakeside Park",
+        "slug": "gba_lakeside_park",
+        "wiki_file": "MKT Icon GBA Lakeside Park.png"
+      },
+      {
+        "name": "Broken Pier",
+        "slug": "gba_broken_pier",
+        "wiki_file": "MKSC Broken Pier Starting Line.png"
+      },
+      {
+        "name": "Bowser Castle 4",
+        "slug": "gba_bowser_castle_4",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 4.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "gba_rainbow_road",
+        "wiki_file": "MKSC Rainbow Road Starting Line.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart: Double Dash!!",
+    "game_id": "gcn",
+    "year": 2003,
+    "tracks": [
+      {
+        "name": "Luigi Circuit",
+        "slug": "gcn_luigi_circuit",
+        "wiki_file": "LuigiCircuitIcon-MKDD.png"
+      },
+      {
+        "name": "Peach Beach",
+        "slug": "gcn_peach_beach",
+        "wiki_file": null
+      },
+      {
+        "name": "Baby Park",
+        "slug": "gcn_baby_park",
+        "wiki_file": "MKT Icon GCN Baby Park.png"
+      },
+      {
+        "name": "Dry Dry Desert",
+        "slug": "gcn_dry_dry_desert",
+        "wiki_file": null
+      },
+      {
+        "name": "Mushroom Bridge",
+        "slug": "gcn_mushroom_bridge",
+        "wiki_file": "MKT Icon GCN Mushroom Bridge.png"
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "gcn_mario_circuit",
+        "wiki_file": null
+      },
+      {
+        "name": "Daisy Cruiser",
+        "slug": "gcn_daisy_cruiser",
+        "wiki_file": "MKT Icon GCN Daisy Cruiser.png"
+      },
+      {
+        "name": "Waluigi Stadium",
+        "slug": "gcn_waluigi_stadium",
+        "wiki_file": "MKT Icon GCN Waluigi Stadium.png"
+      },
+      {
+        "name": "Sherbet Land",
+        "slug": "gcn_sherbet_land",
+        "wiki_file": null
+      },
+      {
+        "name": "Mushroom City",
+        "slug": "gcn_mushroom_city",
+        "wiki_file": null
+      },
+      {
+        "name": "Yoshi Circuit",
+        "slug": "gcn_yoshi_circuit",
+        "wiki_file": "MKT Icon GCN Yoshi Circuit.png"
+      },
+      {
+        "name": "DK Mountain",
+        "slug": "gcn_dk_mountain",
+        "wiki_file": "MKT Icon GCN DK Mountain.png"
+      },
+      {
+        "name": "Wario Colosseum",
+        "slug": "gcn_wario_colosseum",
+        "wiki_file": "WarioColosseumIcon-MKDD.png"
+      },
+      {
+        "name": "Dino Dino Jungle",
+        "slug": "gcn_dino_dino_jungle",
+        "wiki_file": "MKT Icon GCN Dino Dino Jungle.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "gcn_bowsers_castle",
+        "wiki_file": null
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "gcn_rainbow_road",
+        "wiki_file": null
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart DS",
+    "game_id": "ds",
+    "year": 2005,
+    "tracks": [
+      {
+        "name": "Figure-8 Circuit",
+        "slug": "ds_figure_8_circuit",
+        "wiki_file": "MKDS Figure 8 Circuit Course Icon.png"
+      },
+      {
+        "name": "Yoshi Falls",
+        "slug": "ds_yoshi_falls",
+        "wiki_file": null
+      },
+      {
+        "name": "Cheep Cheep Beach",
+        "slug": "ds_cheep_cheep_beach",
+        "wiki_file": null
+      },
+      {
+        "name": "Luigi's Mansion",
+        "slug": "ds_luigis_mansion",
+        "wiki_file": "MKT Icon DS Luigi's Mansion.png"
+      },
+      {
+        "name": "Desert Hills",
+        "slug": "ds_desert_hills",
+        "wiki_file": null
+      },
+      {
+        "name": "Delfino Square",
+        "slug": "ds_delfino_square",
+        "wiki_file": null
+      },
+      {
+        "name": "Waluigi Pinball",
+        "slug": "ds_waluigi_pinball",
+        "wiki_file": "MKT Icon DS Waluigi Pinball.png"
+      },
+      {
+        "name": "Shroom Ridge",
+        "slug": "ds_shroom_ridge",
+        "wiki_file": "MKT Icon DS Shroom Ridge.png"
+      },
+      {
+        "name": "DK Pass",
+        "slug": "ds_dk_pass",
+        "wiki_file": "MKT Icon DS DK Pass.png"
+      },
+      {
+        "name": "Tick-Tock Clock",
+        "slug": "ds_tick_tock_clock",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "ds_mario_circuit",
+        "wiki_file": "MKT Icon DS Mario Circuit.png"
+      },
+      {
+        "name": "Airship Fortress",
+        "slug": "ds_airship_fortress",
+        "wiki_file": "MKT Icon DS Airship Fortress.png"
+      },
+      {
+        "name": "Wario Stadium",
+        "slug": "ds_wario_stadium",
+        "wiki_file": null
+      },
+      {
+        "name": "Peach Gardens",
+        "slug": "ds_peach_gardens",
+        "wiki_file": "MKT Icon DS Peach Gardens.png"
+      },
+      {
+        "name": "Bowser Castle",
+        "slug": "ds_bowser_castle",
+        "wiki_file": "MKDS Bowser Castle Course Icon.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "ds_rainbow_road",
+        "wiki_file": "MKDS Rainbow Road Course Icon.png"
+      },
+      {
+        "name": "Mario Circuit 1 (SNES)",
+        "slug": "ds_mario_circuit_1_snes",
+        "wiki_file": "MKT Icon SNES Mario Circuit 1.png"
+      },
+      {
+        "name": "Moo Moo Farm (N64)",
+        "slug": "ds_moo_moo_farm_n64",
+        "wiki_file": null
+      },
+      {
+        "name": "Peach Circuit (GBA)",
+        "slug": "ds_peach_circuit_gba",
+        "wiki_file": "MKT Icon GBA Peach Circuit.png"
+      },
+      {
+        "name": "Luigi Circuit (GCN)",
+        "slug": "ds_luigi_circuit_gcn",
+        "wiki_file": "MKDS GCN Luigi Circuit Course Icon.png"
+      },
+      {
+        "name": "Donut Plains 1 (SNES)",
+        "slug": "ds_donut_plains_1_snes",
+        "wiki_file": "MKT Icon SNES Donut Plains 1.png"
+      },
+      {
+        "name": "Frappe Snowland (N64)",
+        "slug": "ds_frappe_snowland_n64",
+        "wiki_file": "MKT Icon N64 Frappe Snowland.png"
+      },
+      {
+        "name": "Bowser Castle 2 (GBA)",
+        "slug": "ds_bowser_castle_2_gba",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 2.png"
+      },
+      {
+        "name": "Baby Park (GCN)",
+        "slug": "ds_baby_park_gcn",
+        "wiki_file": "MKT Icon GCN Baby Park.png"
+      },
+      {
+        "name": "Koopa Beach 2 (SNES)",
+        "slug": "ds_koopa_beach_2_snes",
+        "wiki_file": "MKT Icon SNES Koopa Troopa Beach 2.png"
+      },
+      {
+        "name": "Choco Mountain (N64)",
+        "slug": "ds_choco_mountain_n64",
+        "wiki_file": "MKT Icon N64 Choco Mountain.png"
+      },
+      {
+        "name": "Sky Garden (GBA)",
+        "slug": "ds_sky_garden_gba",
+        "wiki_file": "MKT Icon GBA Sky Garden.png"
+      },
+      {
+        "name": "Yoshi Circuit (GCN)",
+        "slug": "ds_yoshi_circuit_gcn",
+        "wiki_file": "MKT Icon GCN Yoshi Circuit.png"
+      },
+      {
+        "name": "Choco Island 2 (SNES)",
+        "slug": "ds_choco_island_2_snes",
+        "wiki_file": "MKT Icon SNES Choco Island 2.png"
+      },
+      {
+        "name": "Banshee Boardwalk (N64)",
+        "slug": "ds_banshee_boardwalk_n64",
+        "wiki_file": null
+      },
+      {
+        "name": "Luigi Circuit (GBA)",
+        "slug": "ds_luigi_circuit_gba",
+        "wiki_file": "MKT Icon GBA Luigi Circuit.png"
+      },
+      {
+        "name": "Mushroom Bridge (GCN)",
+        "slug": "ds_mushroom_bridge_gcn",
+        "wiki_file": "MKT Icon GCN Mushroom Bridge.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart Wii",
+    "game_id": "wii",
+    "year": 2008,
+    "tracks": [
+      {
+        "name": "Luigi Circuit",
+        "slug": "wii_luigi_circuit",
+        "wiki_file": "Luigi Circuit MKWii.png"
+      },
+      {
+        "name": "Moo Moo Meadows",
+        "slug": "wii_moo_moo_meadows",
+        "wiki_file": "MK8D Wii Moo Moo Meadows Course Icon Full.png"
+      },
+      {
+        "name": "Mushroom Gorge",
+        "slug": "wii_mushroom_gorge",
+        "wiki_file": "MKT Icon Wii Mushroom Gorge.png"
+      },
+      {
+        "name": "Toad's Factory",
+        "slug": "wii_toads_factory",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "wii_mario_circuit",
+        "wiki_file": null
+      },
+      {
+        "name": "Coconut Mall",
+        "slug": "wii_coconut_mall",
+        "wiki_file": "MKT Icon Wii Coconut Mall.png"
+      },
+      {
+        "name": "DK Summit",
+        "slug": "wii_dk_summit",
+        "wiki_file": "MKT Icon Wii DK Summit.png"
+      },
+      {
+        "name": "Wario's Gold Mine",
+        "slug": "wii_warios_gold_mine",
+        "wiki_file": null
+      },
+      {
+        "name": "Daisy Circuit",
+        "slug": "wii_daisy_circuit",
+        "wiki_file": "MKT Icon Wii Daisy Circuit.png"
+      },
+      {
+        "name": "Koopa Cape",
+        "slug": "wii_koopa_cape",
+        "wiki_file": "MKT Icon Wii Koopa Cape.png"
+      },
+      {
+        "name": "Maple Treeway",
+        "slug": "wii_maple_treeway",
+        "wiki_file": "MKT Icon Wii Maple Treeway.png"
+      },
+      {
+        "name": "Grumble Volcano",
+        "slug": "wii_grumble_volcano",
+        "wiki_file": "MK8D Wii Grumble Volcano Course Icon Full.png"
+      },
+      {
+        "name": "Dry Dry Ruins",
+        "slug": "wii_dry_dry_ruins",
+        "wiki_file": "MKT Icon Wii Dry Dry Ruins.png"
+      },
+      {
+        "name": "Moonview Highway",
+        "slug": "wii_moonview_highway",
+        "wiki_file": "MKT Icon Wii Moonview Highway.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "wii_bowsers_castle",
+        "wiki_file": null
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "wii_rainbow_road",
+        "wiki_file": "MKT Icon Wii Rainbow Road.png"
+      },
+      {
+        "name": "Peach Beach (GCN)",
+        "slug": "wii_peach_beach_gcn",
+        "wiki_file": null
+      },
+      {
+        "name": "Yoshi Falls (DS)",
+        "slug": "wii_yoshi_falls_ds",
+        "wiki_file": null
+      },
+      {
+        "name": "Ghost Valley 2 (SNES)",
+        "slug": "wii_ghost_valley_2_snes",
+        "wiki_file": "MKT Icon SNES Ghost Valley 2.png"
+      },
+      {
+        "name": "Mario Raceway (N64)",
+        "slug": "wii_mario_raceway_n64",
+        "wiki_file": "MKT Icon N64 Mario Raceway.png"
+      },
+      {
+        "name": "Sherbet Land (N64)",
+        "slug": "wii_sherbet_land_n64",
+        "wiki_file": null
+      },
+      {
+        "name": "Shy Guy Beach (GBA)",
+        "slug": "wii_shy_guy_beach_gba",
+        "wiki_file": null
+      },
+      {
+        "name": "Delfino Square (DS)",
+        "slug": "wii_delfino_square_ds",
+        "wiki_file": null
+      },
+      {
+        "name": "Waluigi Stadium (GCN)",
+        "slug": "wii_waluigi_stadium_gcn",
+        "wiki_file": "MKT Icon GCN Waluigi Stadium.png"
+      },
+      {
+        "name": "Desert Hills (DS)",
+        "slug": "wii_desert_hills_ds",
+        "wiki_file": null
+      },
+      {
+        "name": "Bowser Castle 3 (GBA)",
+        "slug": "wii_bowser_castle_3_gba",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 3.png"
+      },
+      {
+        "name": "DK's Jungle Parkway (N64)",
+        "slug": "wii_dks_jungle_parkway_n64",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit (GCN)",
+        "slug": "wii_mario_circuit_gcn",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit 3 (SNES)",
+        "slug": "wii_mario_circuit_3_snes",
+        "wiki_file": "MKT Icon SNES Mario Circuit 3.png"
+      },
+      {
+        "name": "Peach Gardens (DS)",
+        "slug": "wii_peach_gardens_ds",
+        "wiki_file": "MKT Icon DS Peach Gardens.png"
+      },
+      {
+        "name": "DK Mountain (GCN)",
+        "slug": "wii_dk_mountain_gcn",
+        "wiki_file": "MKT Icon GCN DK Mountain.png"
+      },
+      {
+        "name": "Bowser's Castle (N64)",
+        "slug": "wii_bowsers_castle_n64",
+        "wiki_file": null
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart 7",
+    "game_id": "mk7",
+    "year": 2011,
+    "tracks": [
+      {
+        "name": "Toad Circuit",
+        "slug": "mk7_toad_circuit",
+        "wiki_file": "MKT Icon 3DS Toad Circuit.png"
+      },
+      {
+        "name": "Daisy Hills",
+        "slug": "mk7_daisy_hills",
+        "wiki_file": "MKT Icon 3DS Daisy Hills.png"
+      },
+      {
+        "name": "Cheep Cheep Lagoon",
+        "slug": "mk7_cheep_cheep_lagoon",
+        "wiki_file": "MKT Icon 3DS Cheep Cheep Lagoon.png"
+      },
+      {
+        "name": "Shy Guy Bazaar",
+        "slug": "mk7_shy_guy_bazaar",
+        "wiki_file": "MKT Icon 3DS Shy Guy Bazaar.png"
+      },
+      {
+        "name": "Wuhu Loop",
+        "slug": "mk7_wuhu_loop",
+        "wiki_file": "MK7 WuhuLoop.png"
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "mk7_mario_circuit",
+        "wiki_file": "MKT Icon 3DS Mario Circuit.png"
+      },
+      {
+        "name": "Music Park",
+        "slug": "mk7_music_park",
+        "wiki_file": "MK8D 3DS Music Park Course Icon Full.png"
+      },
+      {
+        "name": "Rock Rock Mountain",
+        "slug": "mk7_rock_rock_mountain",
+        "wiki_file": "MKT Icon 3DS Rock Rock Mountain.png"
+      },
+      {
+        "name": "Piranha Plant Slide",
+        "slug": "mk7_piranha_plant_slide",
+        "wiki_file": "MKT Icon 3DS Piranha Plant Slide.png"
+      },
+      {
+        "name": "Wario Shipyard",
+        "slug": "mk7_wario_shipyard",
+        "wiki_file": "MKT Icon 3DS Wario Shipyard.png"
+      },
+      {
+        "name": "Neo Bowser City",
+        "slug": "mk7_neo_bowser_city",
+        "wiki_file": "MKT Icon 3DS Neo Bowser City.png"
+      },
+      {
+        "name": "Maka Wuhu",
+        "slug": "mk7_maka_wuhu",
+        "wiki_file": "MK7 MakaWuhu.png"
+      },
+      {
+        "name": "DK Jungle",
+        "slug": "mk7_dk_jungle",
+        "wiki_file": "MK8D 3DS DK Jungle Course Icon Full.png"
+      },
+      {
+        "name": "Rosalina's Ice World",
+        "slug": "mk7_rosalinas_ice_world",
+        "wiki_file": "MKT Icon 3DS Rosalina's Ice World.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "mk7_bowsers_castle",
+        "wiki_file": "MKT Icon 3DS Bowser's Castle.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "mk7_rainbow_road",
+        "wiki_file": "MKT Icon 3DS Rainbow Road.png"
+      },
+      {
+        "name": "Luigi Raceway (N64)",
+        "slug": "mk7_luigi_raceway_n64",
+        "wiki_file": "MKT Icon N64 Luigi Raceway.png"
+      },
+      {
+        "name": "Bowser Castle 1 (GBA)",
+        "slug": "mk7_bowser_castle_1_gba",
+        "wiki_file": "MKT Icon GBA Bowser's Castle 1.png"
+      },
+      {
+        "name": "Mushroom Gorge (Wii)",
+        "slug": "mk7_mushroom_gorge_wii",
+        "wiki_file": "MKT Icon Wii Mushroom Gorge.png"
+      },
+      {
+        "name": "Luigi's Mansion (DS)",
+        "slug": "mk7_luigis_mansion_ds",
+        "wiki_file": "MKT Icon DS Luigi's Mansion.png"
+      },
+      {
+        "name": "Koopa Troopa Beach (N64)",
+        "slug": "mk7_koopa_troopa_beach_n64",
+        "wiki_file": "MKT Icon N64 Koopa Troopa Beach.png"
+      },
+      {
+        "name": "Mario Circuit 2 (SNES)",
+        "slug": "mk7_mario_circuit_2_snes",
+        "wiki_file": "MKT Icon SNES Mario Circuit 2.png"
+      },
+      {
+        "name": "Coconut Mall (Wii)",
+        "slug": "mk7_coconut_mall_wii",
+        "wiki_file": "MKT Icon Wii Coconut Mall.png"
+      },
+      {
+        "name": "Waluigi Pinball (DS)",
+        "slug": "mk7_waluigi_pinball_ds",
+        "wiki_file": "MKT Icon DS Waluigi Pinball.png"
+      },
+      {
+        "name": "Kalimari Desert (N64)",
+        "slug": "mk7_kalimari_desert_n64",
+        "wiki_file": "MKT Icon N64 Kalimari Desert.png"
+      },
+      {
+        "name": "DK Pass (DS)",
+        "slug": "mk7_dk_pass_ds",
+        "wiki_file": "MKT Icon DS DK Pass.png"
+      },
+      {
+        "name": "Daisy Cruiser (GCN)",
+        "slug": "mk7_daisy_cruiser_gcn",
+        "wiki_file": "MKT Icon GCN Daisy Cruiser.png"
+      },
+      {
+        "name": "Maple Treeway (Wii)",
+        "slug": "mk7_maple_treeway_wii",
+        "wiki_file": "MKT Icon Wii Maple Treeway.png"
+      },
+      {
+        "name": "Koopa Cape (Wii)",
+        "slug": "mk7_koopa_cape_wii",
+        "wiki_file": "MKT Icon Wii Koopa Cape.png"
+      },
+      {
+        "name": "Dino Dino Jungle (GCN)",
+        "slug": "mk7_dino_dino_jungle_gcn",
+        "wiki_file": "MKT Icon GCN Dino Dino Jungle.png"
+      },
+      {
+        "name": "Airship Fortress (DS)",
+        "slug": "mk7_airship_fortress_ds",
+        "wiki_file": "MKT Icon DS Airship Fortress.png"
+      },
+      {
+        "name": "Rainbow Road (SNES)",
+        "slug": "mk7_rainbow_road_snes",
+        "wiki_file": "MKT Icon SNES Rainbow Road.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart 8 Deluxe",
+    "game_id": "mk8dx",
+    "year": 2017,
+    "tracks": [
+      {
+        "name": "Mario Kart Stadium",
+        "slug": "mk8dx_mario_kart_stadium",
+        "wiki_file": "MK8D_CourseIcon_MarioKartStadium.png"
+      },
+      {
+        "name": "Water Park",
+        "slug": "mk8dx_water_park",
+        "wiki_file": "MK8D_CourseIcon_WaterPark.png"
+      },
+      {
+        "name": "Sweet Sweet Canyon",
+        "slug": "mk8dx_sweet_sweet_canyon",
+        "wiki_file": "MK8D_CourseIcon_SweetSweetCanyon.png"
+      },
+      {
+        "name": "Thwomp Ruins",
+        "slug": "mk8dx_thwomp_ruins",
+        "wiki_file": "MK8D_CourseIcon_ThwompRuins.png"
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "mk8dx_mario_circuit",
+        "wiki_file": "MK8D_CourseIcon_MarioCircuit.png"
+      },
+      {
+        "name": "Toad Harbor",
+        "slug": "mk8dx_toad_harbor",
+        "wiki_file": "MK8D_CourseIcon_ToadHarbor.png"
+      },
+      {
+        "name": "Twisted Mansion",
+        "slug": "mk8dx_twisted_mansion",
+        "wiki_file": "MK8D_CourseIcon_TwistedMansion.png"
+      },
+      {
+        "name": "Shy Guy Falls",
+        "slug": "mk8dx_shy_guy_falls",
+        "wiki_file": "MK8D_CourseIcon_ShyGuyFalls.png"
+      },
+      {
+        "name": "Sunshine Airport",
+        "slug": "mk8dx_sunshine_airport",
+        "wiki_file": "MK8D_CourseIcon_SunshineAirport.png"
+      },
+      {
+        "name": "Dolphin Shoals",
+        "slug": "mk8dx_dolphin_shoals",
+        "wiki_file": "MK8D_CourseIcon_DolphinShoals.png"
+      },
+      {
+        "name": "Electrodrome",
+        "slug": "mk8dx_electrodrome",
+        "wiki_file": "MK8D_CourseIcon_Electrodrome.png"
+      },
+      {
+        "name": "Mount Wario",
+        "slug": "mk8dx_mount_wario",
+        "wiki_file": "MK8D_CourseIcon_MountWario.png"
+      },
+      {
+        "name": "Cloudtop Cruise",
+        "slug": "mk8dx_cloudtop_cruise",
+        "wiki_file": "MK8D_CourseIcon_CloudtopCruise.png"
+      },
+      {
+        "name": "Bone-Dry Dunes",
+        "slug": "mk8dx_bone_dry_dunes",
+        "wiki_file": "MK8D_CourseIcon_BoneDryDunes.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "mk8dx_bowsers_castle",
+        "wiki_file": "MK8D_CourseIcon_BowsersCastle.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "mk8dx_rainbow_road",
+        "wiki_file": "MK8D_CourseIcon_RainbowRoad.png"
+      },
+      {
+        "name": "Moo Moo Meadows",
+        "slug": "mk8dx_moo_moo_meadows",
+        "wiki_file": "MK8D_CourseIcon_MooMooMeadows.png"
+      },
+      {
+        "name": "Mario Circuit (GBA)",
+        "slug": "mk8dx_mario_circuit_gba",
+        "wiki_file": "MK8D_CourseIcon_GBA_MarioCircuit.png"
+      },
+      {
+        "name": "Cheep Cheep Beach",
+        "slug": "mk8dx_cheep_cheep_beach",
+        "wiki_file": "MK8D_CourseIcon_CheepCheepBeach.png"
+      },
+      {
+        "name": "Toad's Turnpike",
+        "slug": "mk8dx_toads_turnpike",
+        "wiki_file": "MK8D_CourseIcon_ToadsTurnpike.png"
+      },
+      {
+        "name": "Dry Dry Desert",
+        "slug": "mk8dx_dry_dry_desert",
+        "wiki_file": "MK8D_CourseIcon_DryDryDesert.png"
+      },
+      {
+        "name": "Donut Plains 3",
+        "slug": "mk8dx_donut_plains_3",
+        "wiki_file": "MK8D_CourseIcon_DonutPlains3.png"
+      },
+      {
+        "name": "Royal Raceway",
+        "slug": "mk8dx_royal_raceway",
+        "wiki_file": "MK8D_CourseIcon_RoyalRaceway.png"
+      },
+      {
+        "name": "DK Jungle",
+        "slug": "mk8dx_dk_jungle",
+        "wiki_file": "MK8D_CourseIcon_DKJungle.png"
+      },
+      {
+        "name": "Wario Stadium",
+        "slug": "mk8dx_wario_stadium",
+        "wiki_file": "MK8D_CourseIcon_WarioStadium.png"
+      },
+      {
+        "name": "Sherbet Land",
+        "slug": "mk8dx_sherbet_land",
+        "wiki_file": "MK8D_CourseIcon_SherbetLand.png"
+      },
+      {
+        "name": "Music Park",
+        "slug": "mk8dx_music_park",
+        "wiki_file": "MK8D_CourseIcon_MusicPark.png"
+      },
+      {
+        "name": "Yoshi Valley",
+        "slug": "mk8dx_yoshi_valley",
+        "wiki_file": "MK8D_CourseIcon_YoshiValley.png"
+      },
+      {
+        "name": "Koopa Troopa Beach",
+        "slug": "mk8dx_koopa_troopa_beach",
+        "wiki_file": "MK8D_CourseIcon_KoopaTroopaBeach.png"
+      },
+      {
+        "name": "Koopa City",
+        "slug": "mk8dx_koopa_city",
+        "wiki_file": "MK8D_CourseIcon_KoopaCity.png"
+      },
+      {
+        "name": "Maple Treeway",
+        "slug": "mk8dx_maple_treeway",
+        "wiki_file": "MK8D_CourseIcon_MapleTreeway.png"
+      },
+      {
+        "name": "Grumble Volcano",
+        "slug": "mk8dx_grumble_volcano",
+        "wiki_file": "MK8D_CourseIcon_GrumbleVolcano.png"
+      },
+      {
+        "name": "Yoshi Circuit",
+        "slug": "mk8dx_yoshi_circuit",
+        "wiki_file": "MK8D_CourseIcon_YoshiCircuit.png"
+      },
+      {
+        "name": "Excitebike Arena",
+        "slug": "mk8dx_excitebike_arena",
+        "wiki_file": "MK8D_CourseIcon_ExcitebikeArena.png"
+      },
+      {
+        "name": "Dragon Driftway",
+        "slug": "mk8dx_dragon_driftway",
+        "wiki_file": "MK8D_CourseIcon_DragonDriftway.png"
+      },
+      {
+        "name": "Mute City",
+        "slug": "mk8dx_mute_city",
+        "wiki_file": "MK8D_CourseIcon_MuteCity.png"
+      },
+      {
+        "name": "Wario's Gold Mine",
+        "slug": "mk8dx_warios_gold_mine",
+        "wiki_file": "MK8D_CourseIcon_WariosGoldMine.png"
+      },
+      {
+        "name": "SNES Rainbow Road",
+        "slug": "mk8dx_snes_rainbow_road",
+        "wiki_file": "MK8D_CourseIcon_SNES_RainbowRoad.png"
+      },
+      {
+        "name": "Ice Ice Outpost",
+        "slug": "mk8dx_ice_ice_outpost",
+        "wiki_file": "MK8D_CourseIcon_IceIceOutpost.png"
+      },
+      {
+        "name": "Hyrule Circuit",
+        "slug": "mk8dx_hyrule_circuit",
+        "wiki_file": "MK8D_CourseIcon_HyruleCircuit.png"
+      },
+      {
+        "name": "Baby Park",
+        "slug": "mk8dx_baby_park",
+        "wiki_file": "MK8D_CourseIcon_BabyPark.png"
+      },
+      {
+        "name": "Cheese Land",
+        "slug": "mk8dx_cheese_land",
+        "wiki_file": "MK8D_CourseIcon_CheeseLand.png"
+      },
+      {
+        "name": "Wild Woods",
+        "slug": "mk8dx_wild_woods",
+        "wiki_file": "MK8D_CourseIcon_WildWoods.png"
+      },
+      {
+        "name": "Animal Crossing",
+        "slug": "mk8dx_animal_crossing",
+        "wiki_file": "MK8D_CourseIcon_AnimalCrossing.png"
+      },
+      {
+        "name": "Super Bell Subway",
+        "slug": "mk8dx_super_bell_subway",
+        "wiki_file": "MK8D_CourseIcon_SuperBellSubway.png"
+      },
+      {
+        "name": "Big Blue",
+        "slug": "mk8dx_big_blue",
+        "wiki_file": "MK8D_CourseIcon_BigBlue.png"
+      },
+      {
+        "name": "Neo Bowser City",
+        "slug": "mk8dx_neo_bowser_city",
+        "wiki_file": "MK8D_CourseIcon_NeoBowserCity.png"
+      },
+      {
+        "name": "Ribbon Road",
+        "slug": "mk8dx_ribbon_road",
+        "wiki_file": "MK8D_CourseIcon_RibbonRoad.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart 8 Deluxe - Booster Course Pass",
+    "game_id": "bcp",
+    "year": 2022,
+    "tracks": [
+      {
+        "name": "Paris Promenade",
+        "slug": "bcp_paris_promenade",
+        "wiki_file": "MK8D_CourseIcon_BCP_ParisPromenade.png"
+      },
+      {
+        "name": "Toad Circuit",
+        "slug": "bcp_toad_circuit",
+        "wiki_file": "MK8D_CourseIcon_BCP_ToadCircuit.png"
+      },
+      {
+        "name": "Choco Mountain (N64)",
+        "slug": "bcp_choco_mountain_n64",
+        "wiki_file": "MK8D_CourseIcon_BCP_ChocoMountainN64.png"
+      },
+      {
+        "name": "Coconut Mall",
+        "slug": "bcp_coconut_mall",
+        "wiki_file": "MK8D_CourseIcon_BCP_CoconutMall.png"
+      },
+      {
+        "name": "Tokyo Blur",
+        "slug": "bcp_tokyo_blur",
+        "wiki_file": "MK8D_CourseIcon_BCP_TokyoBlur.png"
+      },
+      {
+        "name": "Shroom Ridge",
+        "slug": "bcp_shroom_ridge",
+        "wiki_file": "MK8D_CourseIcon_BCP_ShroomRidge.png"
+      },
+      {
+        "name": "Sky Garden",
+        "slug": "bcp_sky_garden",
+        "wiki_file": "MK8D_CourseIcon_BCP_SkyGarden.png"
+      },
+      {
+        "name": "Ninja Hideaway",
+        "slug": "bcp_ninja_hideaway",
+        "wiki_file": "MK8D_CourseIcon_BCP_NinjaHideaway.png"
+      },
+      {
+        "name": "New York Minute",
+        "slug": "bcp_new_york_minute",
+        "wiki_file": "MK8D_CourseIcon_BCP_NewYorkMinute.png"
+      },
+      {
+        "name": "Mario Circuit 3 (SNES)",
+        "slug": "bcp_mario_circuit_3_snes",
+        "wiki_file": "MK8D_CourseIcon_BCP_MarioCircuit3SNES.png"
+      },
+      {
+        "name": "Kalimari Desert",
+        "slug": "bcp_kalimari_desert",
+        "wiki_file": "MK8D_CourseIcon_BCP_KalimariDesert.png"
+      },
+      {
+        "name": "Waluigi Pinball",
+        "slug": "bcp_waluigi_pinball",
+        "wiki_file": "MK8D_CourseIcon_BCP_WaluigiPinball.png"
+      },
+      {
+        "name": "Sydney Sprint",
+        "slug": "bcp_sydney_sprint",
+        "wiki_file": "MK8D_CourseIcon_BCP_SydneySprint.png"
+      },
+      {
+        "name": "Snow Land (GBA)",
+        "slug": "bcp_snow_land_gba",
+        "wiki_file": "MK8D_CourseIcon_BCP_SnowLandGBA.png"
+      },
+      {
+        "name": "Mushroom Gorge",
+        "slug": "bcp_mushroom_gorge",
+        "wiki_file": "MK8D_CourseIcon_BCP_MushroomGorge.png"
+      },
+      {
+        "name": "Sky-High Sundae",
+        "slug": "bcp_sky_high_sundae",
+        "wiki_file": "MK8D_CourseIcon_BCP_SkyHighSundae.png"
+      },
+      {
+        "name": "London Loop",
+        "slug": "bcp_london_loop",
+        "wiki_file": "MK8D_CourseIcon_BCP_LondonLoop.png"
+      },
+      {
+        "name": "Boo Lake",
+        "slug": "bcp_boo_lake",
+        "wiki_file": "MK8D_CourseIcon_BCP_BooLake.png"
+      },
+      {
+        "name": "Rock Rock Mountain",
+        "slug": "bcp_rock_rock_mountain",
+        "wiki_file": "MK8D_CourseIcon_BCP_RockRockMountain.png"
+      },
+      {
+        "name": "Maple Treeway (Wii)",
+        "slug": "bcp_maple_treeway_wii",
+        "wiki_file": "MK8D_CourseIcon_BCP_MapleTreewayWii.png"
+      },
+      {
+        "name": "Berlin Byways",
+        "slug": "bcp_berlin_byways",
+        "wiki_file": "MK8D_CourseIcon_BCP_BerlinByways.png"
+      },
+      {
+        "name": "Peach Gardens",
+        "slug": "bcp_peach_gardens",
+        "wiki_file": "MK8D_CourseIcon_BCP_PeachGardens.png"
+      },
+      {
+        "name": "Merry Mountain",
+        "slug": "bcp_merry_mountain",
+        "wiki_file": "MK8D_CourseIcon_BCP_MerryMountain.png"
+      },
+      {
+        "name": "Rainbow Road (3DS)",
+        "slug": "bcp_rainbow_road_3ds",
+        "wiki_file": "MK8D_CourseIcon_BCP_RainbowRoad3DS.png"
+      },
+      {
+        "name": "Amsterdam Drift",
+        "slug": "bcp_amsterdam_drift",
+        "wiki_file": "MK8D_CourseIcon_BCP_AmsterdamDrift.png"
+      },
+      {
+        "name": "Riverside Park (GBA)",
+        "slug": "bcp_riverside_park_gba",
+        "wiki_file": "MK8D_CourseIcon_BCP_RiversideParkGBA.png"
+      },
+      {
+        "name": "DK Summit",
+        "slug": "bcp_dk_summit",
+        "wiki_file": "MK8D_CourseIcon_BCP_DKSummit.png"
+      },
+      {
+        "name": "Yoshi's Island",
+        "slug": "bcp_yoshis_island",
+        "wiki_file": "MK8D_CourseIcon_BCP_YoshisIsland.png"
+      },
+      {
+        "name": "Bangkok Rush",
+        "slug": "bcp_bangkok_rush",
+        "wiki_file": "MK8D_CourseIcon_BCP_BangkokRush.png"
+      },
+      {
+        "name": "Mario Circuit (DS)",
+        "slug": "bcp_mario_circuit_ds",
+        "wiki_file": "MK8D_CourseIcon_BCP_MarioCircuitDS.png"
+      },
+      {
+        "name": "Waluigi Stadium",
+        "slug": "bcp_waluigi_stadium",
+        "wiki_file": "MK8D_CourseIcon_BCP_WaluigiStadium.png"
+      },
+      {
+        "name": "Singapore Speedway",
+        "slug": "bcp_singapore_speedway",
+        "wiki_file": "MK8D_CourseIcon_BCP_SingaporeSpeedway.png"
+      },
+      {
+        "name": "Athens Dash",
+        "slug": "bcp_athens_dash",
+        "wiki_file": "MK8D_CourseIcon_BCP_AthensDash.png"
+      },
+      {
+        "name": "Daisy Cruiser",
+        "slug": "bcp_daisy_cruiser",
+        "wiki_file": "MK8D_CourseIcon_BCP_DaisyCruiser.png"
+      },
+      {
+        "name": "Moonview Highway",
+        "slug": "bcp_moonview_highway",
+        "wiki_file": "MK8D_CourseIcon_BCP_MoonviewHighway.png"
+      },
+      {
+        "name": "Squeaky Clean Sprint",
+        "slug": "bcp_squeaky_clean_sprint",
+        "wiki_file": "MK8D_CourseIcon_BCP_SqueakyCleanSprint.png"
+      },
+      {
+        "name": "Los Angeles Laps",
+        "slug": "bcp_los_angeles_laps",
+        "wiki_file": "MK8D_CourseIcon_BCP_LosAngelesLaps.png"
+      },
+      {
+        "name": "Sunset Wilds (GBA)",
+        "slug": "bcp_sunset_wilds_gba",
+        "wiki_file": "MK8D_CourseIcon_BCP_SunsetWildsGBA.png"
+      },
+      {
+        "name": "Koopa Cape",
+        "slug": "bcp_koopa_cape",
+        "wiki_file": "MK8D_CourseIcon_BCP_KoopaCape.png"
+      },
+      {
+        "name": "Vancouver Velocity",
+        "slug": "bcp_vancouver_velocity",
+        "wiki_file": "MK8D_CourseIcon_BCP_VancouverVelocity.png"
+      },
+      {
+        "name": "Rome Avanti",
+        "slug": "bcp_rome_avanti",
+        "wiki_file": "MK8D_CourseIcon_BCP_RomeAvanti.png"
+      },
+      {
+        "name": "DK Mountain",
+        "slug": "bcp_dk_mountain",
+        "wiki_file": "MK8D_CourseIcon_BCP_DKMountain.png"
+      },
+      {
+        "name": "Daisy Hills",
+        "slug": "bcp_daisy_hills",
+        "wiki_file": "MK8D_CourseIcon_BCP_DaisyHills.png"
+      },
+      {
+        "name": "Airship Fortress",
+        "slug": "bcp_airship_fortress",
+        "wiki_file": "MK8D_CourseIcon_BCP_AirshipFortress.png"
+      },
+      {
+        "name": "Madrid Drive",
+        "slug": "bcp_madrid_drive",
+        "wiki_file": "MK8D_CourseIcon_BCP_MadridDrive.png"
+      },
+      {
+        "name": "Rosalina's Ice World",
+        "slug": "bcp_rosalinas_ice_world",
+        "wiki_file": "MK8D_CourseIcon_BCP_RosalinasIceWorld.png"
+      },
+      {
+        "name": "Bowser Castle 3",
+        "slug": "bcp_bowser_castle_3",
+        "wiki_file": "MK8D_CourseIcon_BCP_BowserCastle3.png"
+      },
+      {
+        "name": "Rainbow Road (Wii)",
+        "slug": "bcp_rainbow_road_wii",
+        "wiki_file": "MK8D_CourseIcon_BCP_RainbowRoadWii.png"
+      }
+    ]
+  },
+  {
+    "game": "Mario Kart World",
+    "game_id": "mkworld",
+    "year": 2025,
+    "tracks": [
+      {
+        "name": "Mario Bros. Circuit",
+        "slug": "mkworld_mario_bros_circuit",
+        "wiki_file": "MKWorld_Icon_Mario_Bros_Circuit.png"
+      },
+      {
+        "name": "Crown City",
+        "slug": "mkworld_crown_city",
+        "wiki_file": "MKWorld_Icon_Crown_City.png"
+      },
+      {
+        "name": "Whistlestop Summit",
+        "slug": "mkworld_whistlestop_summit",
+        "wiki_file": "MKWorld_Icon_Whistlestop_Summit.png"
+      },
+      {
+        "name": "DK Spaceport",
+        "slug": "mkworld_dk_spaceport",
+        "wiki_file": "MKWorld_Icon_DK_Spaceport.png"
+      },
+      {
+        "name": "Desert Hills",
+        "slug": "mkworld_desert_hills",
+        "wiki_file": "MKWorld_Icon_Desert_Hills.png"
+      },
+      {
+        "name": "Shy Guy Bazaar",
+        "slug": "mkworld_shy_guy_bazaar",
+        "wiki_file": "MKWorld_Icon_Shy_Guy_Bazaar.png"
+      },
+      {
+        "name": "Wario Stadium",
+        "slug": "mkworld_wario_stadium",
+        "wiki_file": "MKWorld_Icon_Wario_Stadium.png"
+      },
+      {
+        "name": "Airship Fortress",
+        "slug": "mkworld_airship_fortress",
+        "wiki_file": "MKWorld_Icon_Airship_Fortress.png"
+      },
+      {
+        "name": "DK Pass",
+        "slug": "mkworld_dk_pass",
+        "wiki_file": "MKWorld_Icon_DK_Pass.png"
+      },
+      {
+        "name": "Starview Peak",
+        "slug": "mkworld_starview_peak",
+        "wiki_file": "MKWorld_Icon_Starview_Peak.png"
+      },
+      {
+        "name": "Sky-High Sundae",
+        "slug": "mkworld_sky_high_sundae",
+        "wiki_file": "MKWorld_Icon_Sky-High_Sundae.png"
+      },
+      {
+        "name": "Wario Shipyard",
+        "slug": "mkworld_wario_shipyard",
+        "wiki_file": "MKWorld_Icon_Wario_Shipyard.png"
+      },
+      {
+        "name": "Koopa Troopa Beach",
+        "slug": "mkworld_koopa_troopa_beach",
+        "wiki_file": "MKWorld_Icon_Koopa_Troopa_Beach.png"
+      },
+      {
+        "name": "Faraway Oasis",
+        "slug": "mkworld_faraway_oasis",
+        "wiki_file": "MKWorld_Icon_Faraway_Oasis.png"
+      },
+      {
+        "name": "Peach Stadium",
+        "slug": "mkworld_peach_stadium",
+        "wiki_file": "MKWorld_Icon_Peach_Stadium.png"
+      },
+      {
+        "name": "Peach Beach",
+        "slug": "mkworld_peach_beach",
+        "wiki_file": "MKWorld_Icon_Peach_Beach.png"
+      },
+      {
+        "name": "Salty Salty Speedway",
+        "slug": "mkworld_salty_salty_speedway",
+        "wiki_file": "MKWorld_Icon_Salty_Salty_Speedway.png"
+      },
+      {
+        "name": "Dino Dino Jungle",
+        "slug": "mkworld_dino_dino_jungle",
+        "wiki_file": "MKWorld_Icon_Dino_Dino_Jungle.png"
+      },
+      {
+        "name": "Great ? Block Ruins",
+        "slug": "mkworld_great_block_ruins",
+        "wiki_file": "MKWorld_Icon_Great_Question_Block_Ruins.png"
+      },
+      {
+        "name": "Cheep Cheep Falls",
+        "slug": "mkworld_cheep_cheep_falls",
+        "wiki_file": "MKWorld_Icon_Cheep_Cheep_Falls.png"
+      },
+      {
+        "name": "Dandelion Depths",
+        "slug": "mkworld_dandelion_depths",
+        "wiki_file": "MKWorld_Icon_Dandelion_Depths.png"
+      },
+      {
+        "name": "Boo Cinema",
+        "slug": "mkworld_boo_cinema",
+        "wiki_file": "MKWorld_Icon_Boo_Cinema.png"
+      },
+      {
+        "name": "Dry Bones Burnout",
+        "slug": "mkworld_dry_bones_burnout",
+        "wiki_file": "MKWorld_Icon_Dry_Bones_Burnout.png"
+      },
+      {
+        "name": "Moo Moo Meadows",
+        "slug": "mkworld_moo_moo_meadows",
+        "wiki_file": "MKWorld_Icon_Moo_Moo_Meadows.png"
+      },
+      {
+        "name": "Choco Mountain",
+        "slug": "mkworld_choco_mountain",
+        "wiki_file": "MKWorld_Icon_Choco_Mountain.png"
+      },
+      {
+        "name": "Toad's Factory",
+        "slug": "mkworld_toads_factory",
+        "wiki_file": "MKWorld_Icon_Toads_Factory.png"
+      },
+      {
+        "name": "Bowser's Castle",
+        "slug": "mkworld_bowsers_castle",
+        "wiki_file": "MKWorld_Icon_Bowsers_Castle.png"
+      },
+      {
+        "name": "Acorn Heights",
+        "slug": "mkworld_acorn_heights",
+        "wiki_file": "MKWorld_Icon_Acorn_Heights.png"
+      },
+      {
+        "name": "Mario Circuit",
+        "slug": "mkworld_mario_circuit",
+        "wiki_file": "MKWorld_Icon_Mario_Circuit.png"
+      },
+      {
+        "name": "Rainbow Road",
+        "slug": "mkworld_rainbow_road",
+        "wiki_file": "MKWorld_Icon_Rainbow_Road.png"
+      },
+      {
+        "name": "Choco Island 1",
+        "slug": "mkworld_choco_island_1",
+        "wiki_file": null
+      },
+      {
+        "name": "Choco Island 2",
+        "slug": "mkworld_choco_island_2",
+        "wiki_file": null
+      },
+      {
+        "name": "Ghost Valley 1",
+        "slug": "mkworld_ghost_valley_1",
+        "wiki_file": null
+      },
+      {
+        "name": "Ghost Valley 2",
+        "slug": "mkworld_ghost_valley_2",
+        "wiki_file": null
+      },
+      {
+        "name": "Ghost Valley 3",
+        "slug": "mkworld_ghost_valley_3",
+        "wiki_file": "NM MKWorld Ghost Valley Super Mario Kart.png"
+      },
+      {
+        "name": "Mario Circuit 1",
+        "slug": "mkworld_mario_circuit_1",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit 2",
+        "slug": "mkworld_mario_circuit_2",
+        "wiki_file": null
+      },
+      {
+        "name": "Mario Circuit 3",
+        "slug": "mkworld_mario_circuit_3",
+        "wiki_file": null
+      },
+      {
+        "name": "Vanilla Lake 1",
+        "slug": "mkworld_vanilla_lake_1",
+        "wiki_file": null
+      }
+    ]
+  }
+]

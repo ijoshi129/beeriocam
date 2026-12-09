@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}🏎️ {{ player_name }} – Beerio Kart Pro{% endblock %}
+
+{% block nav_actions %}
+  <a href="{{ url_for('stats') }}" class="btn btn-blue btn-nav">← STATS</a>
+{% endblock %}
+{% block nav_stats %}{% endblock %}
+
+{% block content %}
+
+{% if not_found %}
+<div class="empty-state">
+  <span class="insert-coin">GAME OVER</span>
+  Player "{{ player_name }}" not found.
+</div>
+
+{% else %}
+
+<!-- ── Header ── -->
+<div class="page-header">
+  <h1>🏎️ {{ player_name }}</h1>
+  <div class="meta">all-time individual stats</div>
+</div>
+
+<!-- ── Hero stat boxes ── -->
+<div class="stat-tiles">
+
+  <div class="stat-tile tile-yellow">
+    <div class="stat-value">{{ total_points }}</div>
+    <div class="stat-label">TOTAL PTS</div>
+  </div>
+
+  <div class="stat-tile tile-green">
+    <div class="stat-value">{{ wins }}</div>
+    <div class="stat-label">WINS 🏆</div>
+  </div>
+
+  <div class="stat-tile tile-yellow">
+    <div class="stat-value">{{ titles | length }}</div>
+    <div class="stat-label">TITLES 👑</div>
+  </div>
+
+  <div class="stat-tile tile-blue">
+    <div class="stat-value">{{ win_rate }}%</div>
+    <div class="stat-label">WIN RATE</div>
+  </div>
+
+  <div class="stat-tile">
+    <div class="stat-value">{{ avg_position if avg_position else '-' }}</div>
+    <div class="stat-label">AVG POSITION</div>
+  </div>
+
+  <div class="stat-tile tile-blue">
+    <div class="stat-value">{{ podium_rate }}%</div>
+    <div class="stat-label">PODIUM RATE</div>
+  </div>
+
+  <div class="stat-tile">
+    <div class="stat-value">{{ total_races }}</div>
+    <div class="stat-label">RACES</div>
+  </div>
+
+  <div class="stat-tile tile-red">
+    <div class="stat-value">{{ total_dqs }}</div>
+    <div class="stat-label">DQs 🚫</div>
+  </div>
+
+  <div class="stat-tile tile-amber">
+    <div class="stat-value">{{ penalties }}</div>
+    <div class="stat-label">PENALTIES 🍺</div>
+  </div>
+
+</div>
+
+<!-- ── Tournament titles ── -->
+{% if titles %}
+<h2 class="section-title">👑 TOURNAMENT TITLES</h2>
+<div class="card card-flush" style="margin-bottom:24px;">
+  <table class="data-table">
+    <tbody>
+      {% for t in titles %}
+        <tr>
+          <td>👑 {{ t.tournament }}</td>
+          <td class="mut-cell" style="text-align:right;">{{ t.date }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- ── Position Distribution ── -->
+{% if pos_dist %}
+{% set max_count = pos_dist.values() | max %}
+<h2 class="section-title">📊 FINISHING POSITIONS</h2>
+<div class="card" style="margin-bottom:24px;">
+  {% set medals = {1:'🥇',2:'🥈',3:'🥉'} %}
+  {% for pos in range(1, 9) %}
+    {% set count = pos_dist.get(pos, 0) %}
+    {% set bar_pct = (count / max_count * 100) | int if max_count > 0 else 0 %}
+    <div class="pos-dist-row">
+      <div class="pos-dist-label">
+        {{ medals[pos] if pos in medals else pos ~ 'th' }}
+      </div>
+      <div class="pos-dist-bar">
+        {% if count > 0 %}
+        <div class="pos-dist-fill {{ 'p1' if pos == 1 else 'p2' if pos == 2 else 'p3' if pos == 3 else '' }}"
+             style="width:{{ bar_pct }}%;"></div>
+        {% endif %}
+      </div>
+      <div class="pos-dist-count">
+        {{ count }}x{% if total_races > 0 %} ({{ (count / total_races * 100) | round(0) | int }}%){% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Best & Worst Tracks ── -->
+{% if best_tracks or worst_tracks %}
+<div class="grid-2col">
+
+  {% if best_tracks %}
+  <div>
+    <h2 class="section-title">🌟 BEST TRACKS</h2>
+    {% for track_name, info in best_tracks %}
+    <div class="card track-tile">
+      <img src="/static/img/tracks/{{ info.slug }}.png"
+           data-slug="{{ info.slug }}"
+           data-wiki-resolve="true"
+           onerror="trackImgError(this)"
+           alt="{{ track_name }}">
+      <div class="track-tile-info">
+        <div class="track-tile-name">{{ track_name }}</div>
+        <div class="track-tile-sub good">avg {{ info.avg_position }}</div>
+        <div class="track-tile-sub">{{ info.races }} race{{ 's' if info.races != 1 else '' }} · {{ info.wins }} win{{ 's' if info.wins != 1 else '' }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if worst_tracks %}
+  <div>
+    <h2 class="section-title">💀 WORST TRACKS</h2>
+    {% for track_name, info in worst_tracks %}
+    <div class="card track-tile">
+      <img src="/static/img/tracks/{{ info.slug }}.png"
+           data-slug="{{ info.slug }}"
+           data-wiki-resolve="true"
+           onerror="trackImgError(this)"
+           alt="{{ track_name }}">
+      <div class="track-tile-info">
+        <div class="track-tile-name">{{ track_name }}</div>
+        <div class="track-tile-sub bad">avg {{ info.avg_position }}</div>
+        <div class="track-tile-sub">{{ info.races }} race{{ 's' if info.races != 1 else '' }} · {{ info.wins }} win{{ 's' if info.wins != 1 else '' }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+<!-- ── Best Laps ── -->
+{% if best_laps %}
+<h2 class="section-title">⏱ BEST LAPS</h2>
+<div class="card card-flush" style="margin-bottom:24px;">
+  <div class="table-scroll-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>TRACK</th>
+        <th class="num">BEST LAP</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for bl in best_laps %}
+        <tr>
+          <td>
+            <div class="track-cell">
+              <img src="/static/img/tracks/{{ bl.slug }}.png"
+                   data-slug="{{ bl.slug }}"
+                   data-wiki-resolve="true"
+                   onerror="trackImgError(this)"
+                   alt="{{ bl.track }}">
+              <span>{{ bl.track }}</span>
+            </div>
+          </td>
+          <td class="num points-cell">{{ bl.time_str }}</td>
+          <td>{% if bl.is_record %}<span class="chip" title="Fastest lap anyone has driven on this track">⭐ COURSE RECORD</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Head-to-Head ── -->
+{% if h2h_list %}
+<h2 class="section-title">⚔️ HEAD-TO-HEAD</h2>
+<div class="card card-flush" style="margin-bottom:24px;">
+  <div class="table-scroll-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>VS</th>
+        <th class="num">RACES</th>
+        <th class="num">WINS</th>
+        <th class="num">LOSSES</th>
+        <th class="num">TIES</th>
+        <th class="num">WIN%</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in h2h_list %}
+        {% set ties = h.races - h.wins - h.losses %}
+        {% set h_win_pct = (h.wins / h.races * 100) | round(0) | int if h.races > 0 else 0 %}
+        <tr>
+          <td class="player-name">
+            <a href="{{ url_for('player_stats', player_name=h.name) }}"
+               style="text-decoration:none;">
+              🏎️ {{ h.name }}
+            </a>
+          </td>
+          <td class="num">{{ h.races }}</td>
+          <td class="num wins-cell">{{ h.wins }}</td>
+          <td class="num dqs-cell">{{ h.losses }}</td>
+          <td class="num mut-cell">{{ ties }}</td>
+          <td class="num" style="font-weight:800; color:{% if h_win_pct >= 50 %}var(--green-ink){% else %}var(--red){% endif %};">
+            {{ h_win_pct }}%
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Session History ── -->
+{% if session_history %}
+<h2 class="section-title">📜 SESSION HISTORY</h2>
+<div class="card card-flush" style="margin-bottom:24px;">
+  <div class="table-scroll-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>SESSION</th>
+        <th class="num">DATE</th>
+        <th class="num">RACES</th>
+        <th class="num">PTS</th>
+        <th class="num">WINS</th>
+        <th class="num">AVG POS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sh in session_history %}
+      <tr>
+        <td class="player-name">
+          {% if user_role == 'admin' %}
+            <a href="{{ url_for('session_detail', session_id=sh.session_id) }}"
+               style="color:var(--yellow); text-decoration:none;">{{ sh.name }}</a>
+          {% else %}
+            {{ sh.name }}
+          {% endif %}
+        </td>
+        <td class="num mut-cell">
+          {{ sh.created_at[:10] if sh.created_at else '-' }}
+        </td>
+        <td class="num">{{ sh.races }}</td>
+        <td class="num points-cell">{{ sh.points }}</td>
+        <td class="num wins-cell">{{ sh.wins }}</td>
+        <td class="num mut-cell">
+          {{ sh.avg_position if sh.avg_position else '-' }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Recent Races ── -->
+{% if recent_races %}
+<h2 class="section-title">🕒 RECENT RACES</h2>
+<div class="card card-flush" style="margin-bottom:24px;">
+  <div class="table-scroll-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>TRACK</th>
+        <th class="num">FINISH</th>
+        <th class="num">PTS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in recent_races %}
+      <tr>
+        <td>
+          <div class="track-cell">
+            <img src="/static/img/tracks/{{ r.track_slug }}.png"
+                 data-slug="{{ r.track_slug }}"
+                 data-wiki-resolve="true"
+                 onerror="trackImgError(this)"
+                 alt="{{ r.track_name }}">
+            <span>{{ r.track_name }}</span>
+          </div>
+        </td>
+        <td class="num" style="font-weight:800;
+                   {% if r.dqed %}color:var(--red);
+                   {% elif r.position == 1 %}color:var(--green-ink);
+                   {% endif %}">
+          {% if r.dqed %}
+            DQ 🚫
+          {% elif r.position == 1 %}
+            🥇 1st
+          {% elif r.position == 2 %}
+            🥈 2nd
+          {% elif r.position == 3 %}
+            🥉 3rd
+          {% else %}
+            {{ r.position }}th
+          {% endif %}
+        </td>
+        <td class="num points-cell">
+          {{ r.points }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}{# end not_found check #}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('[data-slug]').forEach(img => {
+  img.onerror = () => trackImgError(img);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+
+# Stray git directories (safety net if a nested repo is ever copied in)
+**/.git/
+
+# Capture artifacts
+capture_host/screenshots/
+capture_host/watcher.log
+
+# Capture host config, holds the capture token and API key
+capture_host/config.json
+
+# App runtime data (generated, not source)
+beeriokart_pro/data/
+beeriokart_pro/static/img/tracks/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~

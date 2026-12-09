@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}🍺 Beerio Kart Pro – Home{% endblock %}
+
+{% block nav_actions %}{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="page-header">
+  <h1>BEERIO KART PRO</h1>
+  <div class="meta">Track your Mario Kart drinking game sessions. May the best (or worst) driver win.</div>
+</div>
+
+<!-- Action row -->
+<div style="display:flex; gap:10px; justify-content:center; margin: 20px 0; flex-wrap:wrap;">
+  <button class="btn btn-yellow" onclick="openNewSessionModal()">
+    🎮 START NEW SESSION
+  </button>
+  <button class="btn btn-green" onclick="openNewTournamentModal()">
+    🏆 NEW TOURNAMENT
+  </button>
+  <a href="{{ url_for('export_all_csv') }}" class="btn btn-blue">
+    📥 EXPORT ALL DATA
+  </a>
+</div>
+
+{% if tournaments %}
+<h2 class="section-title">🏆 TOURNAMENTS</h2>
+{% for t in tournaments %}
+<div class="session-card tournament-card"
+     data-tournament-id="{{ t.id }}"
+     data-session-name="{{ t.name | lower }}"
+     data-players="{{ t.all_players | join(' ') | lower }}">
+  <div class="session-card-header">
+    <div>
+      <div class="session-name">🏆 {{ t.name }}</div>
+      <div class="session-meta">
+        {{ t.created_at[:10] }} &nbsp;·&nbsp; {{ t.all_players|length }} players
+        · {% if t.groups %}{{ t.groups|length }} groups{% else %}final only{% endif %}
+        · {{ t.races_per_heat }} races each
+      </div>
+    </div>
+    <div class="session-card-actions">
+      {% if (t.groups | selectattr('watcher') | list) or (t.final and t.final.watcher) %}
+        <span class="watcher-badge">CAPTURE LIVE</span>
+      {% endif %}
+      {% if t.status == 'complete' %}
+        <span class="chip" style="color:var(--green-ink); border-color:rgba(23,201,100,.5);">👑 {{ t.champion|upper }}</span>
+      {% elif t.status == 'final' %}
+        <span class="chip" style="color:var(--yellow); border-color:rgba(255,208,37,.5);">GRAND FINAL</span>
+      {% else %}
+        <span class="chip" style="color:var(--yellow); border-color:rgba(255,208,37,.5);">GROUP STAGE</span>
+      {% endif %}
+      <a href="{{ url_for('tournament_detail', tournament_id=t.id) }}" class="btn btn-green btn-nav">
+        VIEW →
+      </a>
+      <button class="btn btn-yellow btn-icon"
+              onclick="openRenameModal({{ t.id }}, '{{ t.name | replace("\\", "\\\\") | replace("'", "\\'") }}', 'tournament')"
+              title="Rename tournament">
+        ✏️
+      </button>
+      <button class="btn btn-red btn-icon"
+              onclick="confirmDeleteTournament({{ t.id }}, '{{ t.name | replace("\\", "\\\\") | replace("'", "\\'") }}')"
+              title="Delete tournament">
+        🗑️
+      </button>
+    </div>
+  </div>
+  <div class="session-card-body" style="color:var(--mut); font-size:13.5px;">
+    {% for g in t.groups %}Group {{ g.label }} · {{ g.race_count }}/{{ g.races_target }} races{% if g.done %} ✓{% endif %}{% if not loop.last %} &nbsp;·&nbsp; {% endif %}{% endfor %}
+    {% if t.final %}{% if t.groups %} &nbsp;·&nbsp; {% endif %}Final · {{ t.final.race_count }}/{{ t.final.races_target }}{% if t.final.done %} ✓{% endif %}{% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- History -->
+<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin: 20px 0 12px;">
+  <h2 class="section-title" style="margin:0; flex:1; min-width:200px;">📜 SESSION HISTORY</h2>
+  {% if sessions %}
+    <input type="text" id="sessionSearch" class="form-control"
+           placeholder="🔍 Search sessions or players…"
+           oninput="filterSessions(this.value)"
+           style="max-width:300px;">
+    <span id="sessionCount" class="form-hint" style="margin:0; white-space:nowrap;">
+      {{ sessions|length }} session{{ 's' if sessions|length != 1 else '' }}
+    </span>
+  {% endif %}
+</div>
+
+<div id="noSearchResults" style="display:none;" class="empty-state">
+  <span class="insert-coin">NO MATCH</span>
+  No sessions match your search.
+</div>
+
+{% if sessions %}
+  {% for item in sessions %}
+    {% set s = item.session %}
+    {% set top3 = item.standings %}
+    {% set player_names = top3 | map(attribute=0) | join(' ') %}
+
+    <div class="session-card"
+         data-session-id="{{ s.id }}"
+         data-session-name="{{ s.name | lower }}"
+         data-players="{{ player_names | lower }}">
+      <div class="session-card-header">
+        <div>
+          <div class="session-name">🏆 {{ s.name }}</div>
+          <div class="session-meta">{{ s.created_at[:10] }} &nbsp;·&nbsp; {{ s.race_count }} race{{ 's' if s.race_count != 1 else '' }}</div>
+        </div>
+        <div class="session-card-actions">
+          <a href="{{ url_for('session_detail', session_id=s.id) }}" class="btn btn-green btn-nav">
+            VIEW →
+          </a>
+          <button class="btn btn-yellow btn-icon"
+                  onclick="openRenameModal({{ s.id }}, '{{ s.name | replace("'", "\\'") }}')"
+                  title="Rename session">
+            ✏️
+          </button>
+          <button class="btn btn-red btn-icon"
+                  onclick="confirmDeleteSession({{ s.id }}, '{{ s.name | replace("'", "\\'") }}')"
+                  title="Delete session">
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <div class="session-card-body">
+        {% if top3 %}
+          <ul class="top3-list">
+            {% for player, stats in top3 %}
+              {% set medals = ['🥇','🥈','🥉'] %}
+              <li>
+                <span class="medal">{{ medals[loop.index0] if loop.index0 < 3 else '🏎️' }}</span>
+                <span>{{ player }}</span>
+                <span class="badge badge-yellow">{{ stats.points }} pts</span>
+                {% if stats.wins > 0 %}
+                  <span class="badge badge-green">{{ stats.wins }}W</span>
+                {% endif %}
+                {% if stats.dqs > 0 %}
+                  <span class="badge badge-red">{{ stats.dqs }} DQ</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color:var(--mut);">No races recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+{% else %}
+  <div class="empty-state">
+    <span class="insert-coin">INSERT COIN</span>
+    No sessions yet! Hit <strong>START NEW SESSION</strong> to begin.
+  </div>
+{% endif %}
+
+<!-- ── New Tournament Modal ── -->
+<div class="modal-overlay" id="newTournamentModal">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <span>🏆 NEW TOURNAMENT</span>
+      <button class="modal-close" onclick="closeNewTournamentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-group">
+        <label class="form-label">TOURNAMENT NAME</label>
+        <input type="text" id="tournamentNameInput" class="form-control"
+               placeholder="Friday Night Cup"
+               maxlength="80" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">RACES PER HEAT (GROUPS &amp; FINAL)</label>
+        <select id="tournamentRacesSelect" class="form-control">
+          <option value="2">2 races</option>
+          <option value="3" selected>3 races</option>
+          <option value="4">4 races</option>
+          <option value="5">5 races</option>
+          <option value="6">6 races</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">👥 PLAYERS (3–10)</label>
+        <div id="tPlayerInputsList">
+          <!-- Player rows injected by JS -->
+        </div>
+        <button class="btn btn-blue btn-nav" style="margin-top:8px;"
+                onclick="addTournamentPlayerInput()">
+          ➕ ADD PLAYER
+        </button>
+      </div>
+
+      <div class="form-group">
+        <div id="drawControls" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-gray btn-nav" onclick="drawTournamentGroups()">
+            🎲 DRAW GROUPS
+          </button>
+          <span class="form-hint" style="margin:0;">
+            5–8 players → 2 groups · 9–10 → 3 groups
+          </span>
+        </div>
+        <div class="draw-cols" id="tGroupCols"></div>
+        <div class="form-hint">
+          3–4 players go straight to a Grand Final. ⠿ drag to move
+          between groups or reorder. Row order is the P1–P4 controller
+          order on that group's Switch (it drives auto-capture colours).
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeNewTournamentModal()">CANCEL</button>
+      <button class="btn btn-green" id="createTournamentBtn" onclick="submitNewTournament()">
+        🏁 START TOURNAMENT
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Rename Session Modal ── -->
+<div class="modal-overlay" id="renameSessionModal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-header">
+      <span>✏️ RENAME SESSION</span>
+      <button class="modal-close" onclick="closeRenameModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">NEW SESSION NAME</label>
+        <input type="text" id="renameInput" class="form-control"
+               maxlength="80" autocomplete="off"
+               placeholder="Session name">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeRenameModal()">CANCEL</button>
+      <button class="btn btn-green" onclick="submitRename()">✏️ RENAME</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterSessions(query) {
+  const q = query.toLowerCase().trim();
+  const cards = document.querySelectorAll('.session-card');
+  let visible = 0;      // sessions only, feeds the "N sessions" label
+  let anyVisible = 0;   // sessions + tournaments, feeds the NO MATCH state
+
+  cards.forEach(card => {
+    const name    = card.dataset.sessionName || '';
+    const players = card.dataset.players     || '';
+    const match   = !q || name.includes(q) || players.includes(q);
+    card.style.display = match ? '' : 'none';
+    if (match) {
+      anyVisible++;
+      if (!card.classList.contains('tournament-card')) visible++;
+    }
+  });
+
+  const countEl = document.getElementById('sessionCount');
+  if (countEl) countEl.textContent = `${visible} session${visible !== 1 ? 's' : ''}`;
+
+  const noResults = document.getElementById('noSearchResults');
+  if (noResults) noResults.style.display = (anyVisible === 0 && q) ? 'block' : 'none';
+}
+</script>
+{% endblock %}

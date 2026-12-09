@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  beeriokart:
+    build: .
+    container_name: beeriokart_pro
+    ports:
+      - "5001:5001"
+    volumes:
+      - beeriokart_data:/app/data
+      - beeriokart_images:/app/static/img/tracks
+    restart: unless-stopped
+    environment:
+      - DB_PATH=/app/data/beerio.db
+      # Optional override for the capture token. Normally leave it unset:
+      # the app generates a token on first boot and admins read it from
+      # the CAPTURE button in the UI.
+      - CAPTURE_TOKEN=${CAPTURE_TOKEN:-}
+
+volumes:
+  beeriokart_data:
+  beeriokart_images:

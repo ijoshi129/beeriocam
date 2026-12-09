@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}{{ session.name }} – Beerio Kart Pro{% endblock %}
+
+{% macro lap_table(race) %}
+  <div class="race-times">
+    <span class="race-times-icon">⏱</span>
+    <div class="lap-rows">
+      {% for row in race.lap_display %}
+      <div class="lap-row">
+        <span class="lap-name">{{ row.name }}</span>
+        {% for lap, best in row.laps %}<span class="lap-cell{{ ' best-lap' if best }}">{{ lap }}</span>{% endfor %}
+        {% if row.total %}<span class="lap-total">{{ row.total }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% block nav_actions %}
+  <a href="{{ url_for('export_csv', session_id=session.id) }}" class="btn btn-blue btn-nav">
+    📊 EXPORT CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Session marquee -->
+<div class="marquee">
+  <h1>{{ session.name }}</h1>
+</div>
+{% if tournament %}
+<div class="tourney-backlink">
+  <a href="{{ url_for('tournament_detail', tournament_id=tournament.id) }}" class="chip">
+    🏆 {{ tournament.name }} ·
+    {% if tournament.stage == 'final' %}GRAND FINAL{% else %}GROUP {{ tournament.group_label }}{% endif %}
+    · VIEW BRACKET →
+  </a>
+</div>
+{% endif %}
+<div class="session-meta-bar">
+  <div class="session-stats">
+    <span>📅 {{ session.created_at[:10] }}</span>
+    <span>🏁 <span id="raceCount">{{ races|length }}</span> RACE{{ 'S' if races|length != 1 else '' }}</span>
+    <span>👥 <span id="playerCount">{{ players_list|length }}</span> PLAYER{{ 'S' if players_list|length != 1 else '' }}</span>
+    <span class="watcher-badge" id="watcherBadge"
+          title="The capture watcher is connected and posting races to this session"
+          {% if not watcher %}style="display:none;"{% endif %}>CAPTURE LIVE</span>
+  </div>
+  <button class="btn btn-yellow" id="addRaceBtn" onclick="openRaceModal()">
+    🏁 ADD RACE #{{ next_race_num }}
+  </button>
+</div>
+
+<!-- Two-column layout -->
+<div class="two-col">
+
+  <!-- LEFT: Races list -->
+  <div>
+    <div id="pendingSection" {% if not pending_races %}style="display:none;"{% endif %}>
+      <h2 class="section-title">📸 CAPTURED · NEEDS REVIEW</h2>
+      <div id="pendingList">
+        {% for race in pending_races %}
+          <div class="pending-race-row" data-race-id="{{ race.id }}"
+               data-results='{{ race.results | tojson }}'
+               data-track-name="{{ race.track_name }}"
+               data-track-slug="{{ race.track_slug }}">
+            <div class="race-num pending-badge">?</div>
+
+            {% if race.capture_image %}
+            <img class="track-thumb capture-thumb"
+                 src="{{ race.capture_image }}"
+                 alt="Captured results screen"
+                 title="The frame this race was read from"
+                 loading="lazy">
+            {% else %}
+            <img class="track-thumb"
+                 src="{{ race.image_url }}"
+                 data-slug="{{ race.track_slug or 'unknown' }}"
+                 data-wiki-resolve="{{ 'false' if race.image_url.startswith('https://www.mariowiki.com') else 'true' }}"
+                 onerror="trackImgError(this)"
+                 alt="{{ race.track_name }}"
+                 loading="lazy">
+            {% endif %}
+
+            <div class="race-info">
+              <div class="track-name">
+                {% if race.track_name and race.track_name != 'Unknown Track' %}{{ race.track_name }}
+                {% else %}<span style="color:var(--mut);">Track not set. Choose on review</span>{% endif %}
+              </div>
+              <div class="race-places pending-places">
+                {% for pos, name in race.ordered_places %}
+                  <span>{% if player_colors.get(name) %}<span class="pdot" style="background:{{ player_colors[name] }}; color:{{ player_colors[name] }}"></span>{% endif %}{{ pos }}: {{ name }}</span>
+                {% endfor %}
+              </div>
+              {% if race.missing_players %}
+                <div class="race-warn">
+                  ⚠ not read: {{ race.missing_players | join(', ') }}. Check before confirming
+                </div>
+              {% endif %}
+              {% if race.lap_display %}
+                {{ lap_table(race) }}
+              {% elif race.total_display %}
+                <div class="race-times">
+                  ⏱ {% for p, t in race.total_display.items() %}{{ p }} {{ t }}{% if not loop.last %} · {% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="pending-actions">
+              <button class="btn btn-green" onclick="reviewPendingRace({{ race.id }})">✓ REVIEW</button>
+              <button class="btn btn-red" onclick="discardPendingRace({{ race.id }})">✕ DISCARD</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <h2 class="section-title">🏎️ RACES</h2>
+
+    <div id="racesList">
+      {% if races %}
+        {% for race in races %}
+          {% set r = race.results %}
+          {% set places = r.get('places', {}) %}
+          {% set dqs    = r.get('dqs', []) %}
+          {% set pens   = r.get('penalties', {}) %}
+
+          <div class="race-row" data-race-id="{{ race.id }}"
+               data-players="{{ places.values() | join(',') }}">
+            <div class="race-num">#{{ race.race_num }}</div>
+
+            <img class="track-thumb"
+                 src="{{ race.image_url }}"
+                 data-slug="{{ race.track_slug or 'unknown' }}"
+                 data-wiki-resolve="{{ 'false' if race.image_url.startswith('https://www.mariowiki.com') else 'true' }}"
+                 onerror="trackImgError(this)"
+                 alt="{{ race.track_name }}"
+                 loading="lazy">
+
+            <div class="race-info">
+              <div class="track-name">{{ race.track_name }}{% if race.captured %} <span title="Auto-captured from the TV feed">📸</span>{% endif %}</div>
+              <div class="race-places">
+                {% for pos, name in race.ordered_places %}
+                  <span class="{{ 'race-dq' if name in dqs else '' }}">{{ pos }}: {{ name }}{{ ' 🚫' if name in dqs else '' }}</span>
+                {% endfor %}
+              </div>
+              {% if race.lap_display %}
+                {{ lap_table(race) }}
+              {% endif %}
+              {% if pens %}
+                <div class="race-warn">
+                  🍺 {{ pens.items() | map(attribute=0) | join(', ') }}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="row-actions">
+              {% if race.captured %}
+              <button class="btn btn-yellow btn-icon"
+                      onclick="reopenRace({{ race.id }})"
+                      title="Reopen for review (fix the read or the track)">✏️</button>
+              {% endif %}
+              <button class="btn btn-red btn-icon"
+                      onclick="confirmDelete({{ race.id }}, 'Race #{{ race.race_num }} – {{ race.track_name | replace("'", "\\'") }}')"
+                      title="Delete this race">🗑️</button>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state" id="noRacesMsg">
+          <span class="insert-coin">INSERT COIN</span>
+          No races yet! Hit <strong>ADD RACE</strong> above.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT: Standings -->
+  <div>
+    <h2 class="section-title">🏆 STANDINGS</h2>
+    <div class="card card-flush">
+      <div class="table-scroll-card">
+      <table class="standings-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>PLAYER</th>
+            <th>PTS</th>
+            <th>WINS</th>
+            <th>DQs</th>
+          </tr>
+        </thead>
+        <tbody id="standingsTbody">
+          {% if standings %}
+            {% for player, stats in standings %}
+              {% set rank = loop.index %}
+              {% set rankClass = 'rank-1' if rank == 1 else 'rank-2' if rank == 2 else 'rank-3' if rank == 3 else 'rank-other' %}
+              {% set medals = ['🥇','🥈','🥉'] %}
+              <tr class="{{ rankClass }}" data-player="{{ player }}">
+                <td><span class="rank-badge">{{ rank }}</span></td>
+                <td>
+                  {% if player_colors.get(player) %}<span class="pdot" style="background:{{ player_colors[player] }}; color:{{ player_colors[player] }}" title="This player's colour on the results screen"></span>{% endif %}
+                  <span class="player-name">{{ player }}</span>
+                  {% if rank <= 3 %}<span>{{ medals[rank-1] }}</span>{% endif %}
+                </td>
+                <td class="points-cell"><span class="pts-value">{{ stats.points }}</span> <span class="pts-label">PTS</span></td>
+                <td class="wins-cell">{{ stats.wins }} 🏆</td>
+                <td class="dqs-cell">{{ stats.dqs ~ ' 🚫' if stats.dqs > 0 else '-' }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="empty-state" style="padding:24px; text-align:center;">
+                Add a race to see standings
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Fastest lap tonight -->
+    <div class="fastlap" id="fastlapBox" {% if not fastlap %}style="display:none;"{% endif %}>
+      {% if fastlap %}⚡ Fastest lap tonight: <b>{{ fastlap.player }} · {{ fastlap.time }}</b> on {{ fastlap.track }}{% endif %}
+    </div>
+
+    <!-- Drunk curve: average lap time per race, one line per player -->
+    <div class="card drunk-curve" id="drunkCurveBox" style="display:none;">
+      <div class="dc-title">🍺 DRUNK CURVE <span class="dc-sub">avg lap per race</span></div>
+      <div class="dc-chart" id="drunkCurveChart"></div>
+      <div class="dc-legend" id="drunkCurveLegend"></div>
+    </div>
+
+    <!-- Points legend (rendered from the live POINTS table) -->
+    <div class="legend">
+      {% for pos, pts in points_legend %}
+        <span class="chip">{{ pos }} · {{ pts }}</span>
+      {% endfor %}
+      <span class="chip chip-dq">🚫 DQ · 0</span>
+    </div>
+
+    <!-- Export button -->
+    <div style="margin-top:16px;">
+      <a href="{{ url_for('export_csv', session_id=session.id) }}" class="btn btn-blue" style="width:100%;">
+        📊 EXPORT SESSION CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block modals %}
+<!-- ════════════════════════════════
+     ADD RACE MODAL
+     ════════════════════════════════ -->
+<div class="modal-overlay" id="raceModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="raceModalTitle">🏁 ADD RACE #{{ next_race_num }}</span>
+      <button class="modal-close" onclick="closeRaceModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Track selector -->
+      <div class="form-group">
+        <label class="form-label">🗺️ SELECT TRACK</label>
+        <div class="track-search-wrap">
+          <input type="text" id="trackSearch" class="form-control"
+                 placeholder="Search tracks by name or game…"
+                 autocomplete="off">
+          <div id="trackDropdownList" class="track-dropdown-list"></div>
+        </div>
+        <!-- Track preview -->
+        <div class="track-preview-panel" id="trackPreviewPanel">
+          <img id="trackPreviewImg" src="" alt="Track preview">
+          <div>
+            <div class="track-preview-name" id="trackPreviewName"></div>
+            <div class="track-preview-game" id="trackPreviewGame"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Finishing order, selects populated by JS from STATE.players -->
+      <div class="form-group">
+        <label class="form-label">🏎️ FINISHING ORDER</label>
+        <div class="places-grid">
+          {% set suffixes = ['1ST 🥇','2ND 🥈','3RD 🥉','4TH','5TH','6TH','7TH','8TH'] %}
+          {% set badge_classes = ['gold','silver','bronze','other','other','other','other','other'] %}
+          {% for i in range(1, 9) %}
+            <div class="place-row">
+              <div class="place-badge {{ badge_classes[i-1] }}">{{ suffixes[i-1] }}</div>
+              <select id="place{{ i }}" class="form-control">
+                <option value="">not set</option>
+              </select>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Add a player not in the session list -->
+      <div class="form-group">
+        <label class="form-label">➕ ADD PLAYER TO SESSION</label>
+        <div class="form-row">
+          <input type="text" id="newPlayerInput" class="form-control"
+                 placeholder="New player name…" autocomplete="off"
+                 maxlength="30">
+          <button class="btn btn-blue btn-nav" onclick="addPlayerToSession()">
+            ADD
+          </button>
+        </div>
+        <div class="form-hint">
+          Add someone who wasn't listed at session start.
+        </div>
+      </div>
+
+      <!-- DQs -->
+      <div class="form-group">
+        <label class="form-label">🚫 DISQUALIFIED</label>
+        <div id="dqCheckboxes" class="dq-grid">
+          <span class="dq-empty-msg">Select players above first</span>
+        </div>
+      </div>
+
+      <!-- Penalties -->
+      <div class="form-group">
+        <label class="form-label">🍺 DRINK PENALTIES</label>
+        <input type="text" id="penaltiesInput" class="form-control"
+               placeholder="Player: reason"
+               autocomplete="off">
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeRaceModal()">CANCEL</button>
+      <button class="btn btn-green" id="saveRaceBtn" onclick="saveRace()">
+        💾 SAVE RACE
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Inject server state for JS
+  STATE.sessionId   = {{ session.id }};
+  STATE.nextRaceNum = {{ next_race_num }};
+
+  // Pre-seed players from session's stored player list
+  STATE.players = {{ players_json | safe }};
+
+  // Fallback: also gather from existing race rows if list is empty
+  if (STATE.players.length === 0) {
+    const playerSet = new Set();
+    document.querySelectorAll('[data-players]').forEach(el => {
+      el.dataset.players.split(',').map(s => s.trim()).filter(Boolean).forEach(n => playerSet.add(n));
+    });
+    STATE.players = [...playerSet].sort();
+  }
+
+  // Update add-race button text on load
+  document.getElementById('addRaceBtn').textContent =
+    `🏁 ADD RACE #${STATE.nextRaceNum}`;
+
+  // Update DQ checkboxes when any place select changes
+  for (let i = 1; i <= 8; i++) {
+    const sel = document.getElementById(`place${i}`);
+    if (sel) sel.addEventListener('change', () => {
+      rebuildPlayerSelects();
+      rebuildDqCheckboxes();
+    });
+  }
+
+  // How records celebrate (a setting in the capture modal)
+  STATE.fanfareStyle = {{ fanfare_style | tojson }};
+
+  // Drunk curve: server-computed series, drawn (and redrawn on live
+  // refresh) by renderDrunkCurve in main.js
+  STATE.playerColors = {{ player_colors | tojson }};
+  renderDrunkCurve({{ drunk_curve | tojson }});
+
+  // Live refresh of pending / confirmed races while the page is open
+  startSessionPolling();
+</script>
+{% endblock %}

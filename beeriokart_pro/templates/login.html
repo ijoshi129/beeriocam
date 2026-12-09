@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍺 Beerio Kart Pro – Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">🏎️</div>
+      <h1 class="login-title">BEERIO KART PRO</h1>
+      <p class="login-subtitle">INSERT COIN TO CONTINUE</p>
+
+      <form method="POST" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label">🔑 PASSWORD</label>
+          <input type="password" name="password" class="form-control"
+                 autofocus autocomplete="current-password"
+                 placeholder="••••••••"
+                 style="text-align:center; letter-spacing:4px;">
+        </div>
+
+        {% if error %}
+          <div class="alert alert-error">
+            {{ error }}
+          </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-yellow" style="width:100%;">
+          ▶ START GAME
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <script>
+    document.querySelector('input[name="password"]').focus();
+  </script>
+</body>
+</html>

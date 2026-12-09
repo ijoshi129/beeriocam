@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}🍺 Beerio Kart Pro{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+</head>
+<body data-session-id="{{ session.id if session is defined else '' }}"
+      class="role-{{ user_role or 'anon' }}">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="{{ url_for('index') if user_role == 'admin' else url_for('stats') }}" class="navbar-brand">
+        BEERIO KART PRO
+      </a>
+      <div class="nav-actions">
+        {% block nav_actions %}{% endblock %}
+        {% block nav_stats %}<a href="{{ url_for('stats') }}" class="btn btn-blue btn-nav">STATS</a>{% endblock %}
+        {% if user_role == 'admin' %}
+        <button class="btn btn-yellow btn-nav" onclick="openCaptureModal()">SETTINGS</button>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn btn-gray btn-nav">LOGOUT</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="content-wrap">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  {% block modals %}{% endblock %}
+
+  <!-- ── New Session Modal ── -->
+  <div class="modal-overlay" id="newSessionModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>🎮 NEW GAME SESSION</span>
+        <button class="modal-close" onclick="closeNewSessionModal()">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-group">
+          <label class="form-label">SESSION NAME</label>
+          <input type="text" id="sessionNameInput" class="form-control"
+                 placeholder="Session name"
+                 maxlength="80" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">👥 PLAYERS</label>
+          <div id="playerInputsList">
+            <!-- Player rows injected by JS -->
+          </div>
+          <button class="btn btn-blue btn-nav" style="margin-top:8px;"
+                  onclick="addPlayerInput()">
+            ➕ ADD PLAYER
+          </button>
+          <div class="form-hint">
+            2–8 players. For auto-capture, enter players in controller
+            order. P1 to P4 match the colours Mario Kart shows on the
+            results screen.
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-gray" onclick="closeNewSessionModal()">CANCEL</button>
+        <button class="btn btn-green" id="createSessionBtn" onclick="submitNewSession()">
+          ▶ CREATE SESSION
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Settings Modal (capture + app settings) ── -->
+  <div class="modal-overlay" id="captureModal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <span>⚙️ SETTINGS</span>
+        <button class="modal-close" onclick="closeCaptureModal()">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="form-group">
+          <label class="form-label">CAPTURE TOKEN</label>
+          <div class="form-row">
+            <input type="text" id="captureTokenInput" class="form-control"
+                   readonly value="…"
+                   onclick="this.select()">
+            <button class="btn btn-blue btn-nav" id="copyTokenBtn"
+                    onclick="copyCaptureToken()">
+              COPY
+            </button>
+          </div>
+          <div class="form-hint">
+            The watcher on the capture laptop authenticates with this.
+            Paste it into <strong>capture_host/config.json</strong> as
+            <strong>flask.capture_token</strong>, next to
+            <strong>base_url</strong>: <span id="captureBaseUrl">…</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">⚡ AUTO-CONFIRM</label>
+          <label class="check-label">
+            <input type="checkbox" id="autoConfirmToggle"
+                   onchange="setAutoConfirm(this.checked)">
+            <span>Commit captured races without review</span>
+          </label>
+          <div class="form-hint">
+            Only races where every player was read commit on their own;
+            anything incomplete still waits for review. The ✏️ button on
+            a race reopens it if a read was wrong.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">🎉 RECORD CELEBRATION</label>
+          <div class="form-row">
+            <select id="fanfareStyleSelect" class="form-control"
+                    onchange="setFanfareStyle(this.value)">
+              <option value="takeover">Full-screen takeover</option>
+              <option value="banner">Big banner</option>
+            </select>
+            <button class="btn btn-green btn-nav" onclick="testFanfare()">
+              ▶ TEST
+            </button>
+          </div>
+          <div class="form-hint">
+            How the session page announces a new course record. TEST
+            plays the selected style with sample data.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <button class="btn btn-red btn-nav" id="regenTokenBtn"
+                  onclick="regenerateCaptureToken()">
+            ♻️ REGENERATE TOKEN
+          </button>
+          <div class="form-hint" id="regenTokenNote">
+            Makes a new token and invalidates the old one. The watcher's
+            config.json must be updated to match.
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-gray" onclick="closeCaptureModal()">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Confirm Dialog ── -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+      <h3 id="confirmTitle">🗑️ DELETE?</h3>
+      <p id="confirmMsg">Are you sure?</p>
+      <div class="confirm-btns">
+        <button class="btn btn-gray" onclick="closeConfirm()">CANCEL</button>
+        <button class="btn btn-red"  onclick="executeDelete()">💥 DELETE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Record celebration (style set in the capture modal) ── -->
+  <div class="record-takeover" id="recordTakeover" onclick="dismissFanfare()">
+    <div class="rt-flash"></div>
+    <div class="rt-checker top"></div>
+    <div class="rt-checker bot"></div>
+    <div class="rt-kicker">★ NEW ★</div>
+    <div class="rt-title">COURSE<br>RECORD</div>
+    <div class="rt-holder">
+      <span class="rt-name" id="rtName"></span>
+      <span class="rt-time" id="rtTime"></span>
+    </div>
+    <div class="rt-track" id="rtTrack"></div>
+    <div class="rt-hint">CLICK TO CONTINUE</div>
+  </div>
+  <div class="record-banner" id="recordBanner" onclick="dismissFanfare()">
+    <div class="rb-sweep"></div>
+    <div class="rb-title">★ NEW COURSE RECORD ★</div>
+    <div class="rb-line">
+      <span class="rb-name" id="rbName"></span>&nbsp;· <span id="rbTime"></span>
+      · <span class="rb-track" id="rbTrack"></span>
+    </div>
+  </div>
+
+  <!-- ── Toasts ── -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Tracks data for JS -->
+  <script>
+    window.TRACKS_DATA = {{ tracks_json | safe if tracks_json is defined else '[]' }};
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

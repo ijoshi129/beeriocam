@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}🏆 {{ tournament.name }} – Beerio Kart Pro{% endblock %}
+
+{% block content %}
+
+<!-- Tournament marquee -->
+<div class="marquee">
+  <h1>🏆 {{ tournament.name }}</h1>
+</div>
+
+<div class="status-strip" id="statusStrip">
+  <span class="status-step" data-step="group">GROUP STAGE</span>
+  <span class="status-step" data-step="final">GRAND FINAL</span>
+  <span class="status-step" data-step="complete">CHAMPION</span>
+  <span style="flex:1;"></span>
+  <button class="btn btn-gray btn-nav admin-only" onclick="openEditTournamentModal()"
+          title="Rename the tournament, change races per heat, or fix a player name">
+    ✏️ EDIT
+  </button>
+  <button class="btn btn-gray btn-nav" onclick="enterBigScreen()"
+          title="Fullscreen spectator view. Admin controls hide; ESC returns">
+    ⛶ BIG SCREEN
+  </button>
+</div>
+
+<!-- Champion banner (crowned tournaments only) -->
+<div class="champion-banner" id="championBanner" style="display:none;">
+  <span class="crown">👑</span>
+  <div class="champ-label">YOUR CHAMPION</div>
+  <div class="champ-name" id="championName"></div>
+  <div class="champ-sub" id="championSub"></div>
+</div>
+
+<!-- Bracket: groups → grand final → champion. Rendered by tournament.js
+     from the overview payload, re-rendered by the live refresh. -->
+<div class="bracket" id="bracketBox"></div>
+
+<div id="groupsSection"{% if not tournament.groups %} style="display:none;"{% endif %}>
+  <h2 class="section-title">📊 GROUP STANDINGS</h2>
+  <div class="tourney-groups" id="tourneyGroups"></div>
+</div>
+
+<div id="finalSection" style="display:none;">
+  <h2 class="section-title">👑 GRAND FINAL</h2>
+  <div id="finalPanel"></div>
+</div>
+
+<!-- ── Advance to Final Modal ── -->
+<div class="modal-overlay" id="advanceModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <span>⏫ ADVANCE TO FINAL</span>
+      <button class="modal-close" onclick="closeAdvanceModal()">✕</button>
+    </div>
+    <div class="modal-body" id="advanceSlots">
+      <!-- P1-P4 seat selects injected by JS -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeAdvanceModal()">CANCEL</button>
+      <button class="btn btn-green" id="advanceBtn" onclick="submitAdvance()">
+        🏁 CREATE GRAND FINAL
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Edit Tournament Modal ── -->
+<div class="modal-overlay" id="editTournamentModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <span>✏️ EDIT TOURNAMENT</span>
+      <button class="modal-close" onclick="closeEditTournamentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">TOURNAMENT NAME</label>
+        <input type="text" id="editTournamentName" class="form-control"
+               maxlength="80" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">RACES PER HEAT (GROUPS &amp; FINAL)</label>
+        <select id="editTournamentRaces" class="form-control">
+          <option value="2">2 races</option>
+          <option value="3">3 races</option>
+          <option value="4">4 races</option>
+          <option value="5">5 races</option>
+          <option value="6">6 races</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">👥 PLAYERS (FIX A TYPO)</label>
+        <div id="editTournamentPlayers"></div>
+        <div class="form-hint">
+          Renames carry through recorded races, laps and standings.
+          Groups and seat order are fixed (that's the draw). If a
+          watcher is capturing a renamed player's session, restart it
+          so it picks up the new name.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="closeEditTournamentModal()">CANCEL</button>
+      <button class="btn btn-green" id="editTournamentBtn" onclick="submitEditTournament()">
+        💾 SAVE
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.TOURNAMENT_SEED = {{ tournament | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/tournament.js') }}"></script>
+{% endblock %}
