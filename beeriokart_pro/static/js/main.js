@@ -537,10 +537,97 @@ function confirmDeleteSession(sessionId, sessionName) {
 }
 
 // ── Tournaments (index page) ──────────────────────────────────
-// Creation modal: players are entered as a flat list, then 🎲 DRAW
-// GROUPS shuffles them into balanced groups of ≤4 (the most the colour
-// capture can read per Switch). Rows drag between/within groups; row
-// order inside a group is that Switch's P1-P4 controller order.
+// Creation modal: enter who is here and how many Switches are set up.
+// The planner (planner.py, asked through /api/plan) answers with the
+// format and the schedule, shown live in the plan box. 🎲 DRAW GROUPS
+// then shuffles the players into the groups the plan calls for (≤4
+// each, the most the colour capture can read per Switch). Rows drag
+// between/within groups; row order inside a group is that Switch's
+// P1-P4 controller order.
+
+let _tPlan    = null;   // the planner's answer for the current inputs
+let _tPlanSeq = 0;      // drops replies that arrive out of order
+let _tPlanTimer = null;
+
+// "With capture" options for a Switch count: 0..switches.
+function fillCaptureSelect(selectId, switches, selected) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const n    = parseInt(switches, 10) || 1;
+  const keep = selected ?? (sel.value === '' ? 1 : parseInt(sel.value, 10));
+  sel.innerHTML = '';
+  for (let i = 0; i <= n; i++) {
+    const label = i === 0 ? 'No capture'
+                : i === n && n > 1 ? 'All with capture'
+                : `${i} with capture`;
+    sel.insertAdjacentHTML('beforeend', `<option value="${i}">${label}</option>`);
+  }
+  sel.value = String(Math.min(Math.max(keep, 0), n));
+}
+
+function tournamentSwitchesChanged() {
+  fillCaptureSelect('tournamentCaptureSelect',
+                    document.getElementById('tournamentSwitchesSelect')?.value);
+  refreshTournamentPlan();
+}
+
+function _tournamentSetup() {
+  return {
+    switches: parseInt(document.getElementById('tournamentSwitchesSelect')?.value, 10) || 1,
+    capture:  parseInt(document.getElementById('tournamentCaptureSelect')?.value, 10) || 0,
+    races:    parseInt(document.getElementById('tournamentRacesSelect')?.value, 10) || 3,
+  };
+}
+
+// Ask the planner about the current head count and Switch setup.
+// Resolves to the plan, or null (too few players, or an error that is
+// already shown in the plan box).
+async function fetchTournamentPlan() {
+  const seq   = ++_tPlanSeq;
+  const count = currentTournamentNames().length;
+  const box   = document.getElementById('tPlanBox');
+  const show  = html => {
+    if (!box) return;
+    box.innerHTML = html;
+    box.style.display = '';
+  };
+  if (count < 3) {
+    _tPlan = null;
+    show('<div class="plan-empty">Add at least 3 players to see the plan.</div>');
+    return null;
+  }
+  const { switches, capture, races } = _tournamentSetup();
+  try {
+    const resp = await fetch(`/api/plan?players=${count}&switches=${switches}` +
+                             `&capture=${capture}&races=${races}`);
+    const data = await resp.json();
+    if (seq !== _tPlanSeq) return _tPlan;   // a newer request is in flight
+    if (!resp.ok) {
+      _tPlan = null;
+      show(`<div class="plan-empty plan-error">${esc(data.error || 'No plan for that')}</div>`);
+      return null;
+    }
+    _tPlan = data;
+    show('<div class="plan-title">📋 THE PLAN</div><ol class="plan-steps">' +
+         data.steps.map(step => `<li>${esc(step)}</li>`).join('') + '</ol>' +
+         `<div class="plan-total">${data.total_races} races in total</div>`);
+    relabelTournamentGroups();
+    return data;
+  } catch (err) {
+    console.error(err);
+    if (seq === _tPlanSeq) {
+      _tPlan = null;
+      show('<div class="plan-empty plan-error">Could not reach the planner.</div>');
+    }
+    return null;
+  }
+}
+
+// Debounced, for keystrokes in the player list.
+function refreshTournamentPlan() {
+  clearTimeout(_tPlanTimer);
+  _tPlanTimer = setTimeout(fetchTournamentPlan, 150);
+}
 
 function openNewTournamentModal() {
   const modal = document.getElementById('newTournamentModal');
@@ -550,6 +637,10 @@ function openNewTournamentModal() {
   if (nameInput) nameInput.value = '';
   const races = document.getElementById('tournamentRacesSelect');
   if (races) races.value = '3';
+  const switches = document.getElementById('tournamentSwitchesSelect');
+  if (switches) switches.value = '2';
+  fillCaptureSelect('tournamentCaptureSelect', 2, 1);
+  _tPlan = null;
   const list = document.getElementById('tPlayerInputsList');
   if (list) {
     list.innerHTML = '';
@@ -570,6 +661,8 @@ function _bindTournamentInputs() {
   _tInputsBound = true;
   document.getElementById('tPlayerInputsList')
     ?.addEventListener('input', refreshTournamentDraw);
+  document.getElementById('tournamentRacesSelect')
+    ?.addEventListener('change', refreshTournamentPlan);
 }
 
 function closeNewTournamentModal() {
@@ -579,7 +672,7 @@ function closeNewTournamentModal() {
 function addTournamentPlayerInput() {
   const list = document.getElementById('tPlayerInputsList');
   if (!list) return;
-  if (list.querySelectorAll('.t-player-row').length >= 10) return;
+  if (list.querySelectorAll('.t-player-row').length >= 16) return;
 
   const row = document.createElement('div');
   row.className = 'player-input-row t-player-row';
@@ -632,10 +725,11 @@ function currentTournamentNames() {
   return names;
 }
 
-// Keeps the draw area in step with the player list. Up to 4 players
-// there is nothing to draw, the single GRAND FINAL column renders
-// live from the list (order preserved, drag to reorder) and the DRAW
-// GROUPS button stays hidden; from 5 players the button takes over.
+// Keeps the draw area and the plan in step with the player list. Up
+// to 4 players there is nothing to draw, the single GRAND FINAL column
+// renders live from the list (order preserved, drag to reorder) and
+// the DRAW GROUPS button stays hidden; from 5 players the button
+// takes over.
 function refreshTournamentDraw() {
   const names    = currentTournamentNames();
   const controls = document.getElementById('drawControls');
@@ -646,10 +740,19 @@ function refreshTournamentDraw() {
     renderSingleFinalColumn(names);
   } else {
     if (controls) controls.style.display = '';
-    // A stale auto-rendered single column is not a valid 5+ draw;
-    // a real multi-group draw is left alone.
-    if (cols.children.length === 1) cols.innerHTML = '';
+    // A draw only counts while it holds exactly the players on the
+    // list: a name added, removed or retyped since makes it stale (as
+    // does the auto-rendered single column), so it is cleared rather
+    // than submitted with the wrong people in it.
+    const drawn = [...cols.querySelectorAll('.draw-row .who')]
+      .map(el => el.textContent.trim().toLowerCase()).sort();
+    const want  = names.map(n => n.toLowerCase()).sort();
+    if (cols.children.length === 1 ||
+        drawn.length !== want.length || drawn.some((n, i) => n !== want[i])) {
+      cols.innerHTML = '';
+    }
   }
+  refreshTournamentPlan();
 }
 
 // Rebuild the single final column, keeping the dragged order for names
@@ -668,29 +771,59 @@ function renderSingleFinalColumn(names) {
   renderGroupAssignment([ordered]);
 }
 
-function drawTournamentGroups() {
+async function drawTournamentGroups() {
   const names = currentTournamentNames();
-  if (names.length < 3 || names.length > 10) {
-    showToast('error', 'A tournament needs 3–10 players');
+  if (names.length < 3 || names.length > 16) {
+    showToast('error', 'A tournament needs 3–16 players');
+    return;
+  }
+  // The planner decides how many groups and how big; this only decides
+  // who lands where.
+  clearTimeout(_tPlanTimer);
+  const plan = await fetchTournamentPlan();
+  if (!plan) {
+    showToast('error', 'No plan for these players yet');
     return;
   }
 
-  // Fisher–Yates shuffle, then balanced groups of ≤4. Up to 4 players
-  // skip the group stage entirely, the single column IS the final.
+  // Fisher–Yates shuffle, then deal into the planned group sizes. Up
+  // to 4 players skip the group stage, the single column IS the final.
   for (let i = names.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [names[i], names[j]] = [names[j], names[i]];
   }
-  const k = names.length <= 4 ? 1 : (names.length <= 8 ? 2 : 3);
-  const base = Math.floor(names.length / k);
+  const sizes  = plan.final_only ? [names.length] : plan.groups.map(g => g.size);
   const groups = [];
   let at = 0;
-  for (let g = 0; g < k; g++) {
-    const size = base + (g < names.length % k ? 1 : 0);
+  sizes.forEach(size => {
     groups.push(names.slice(at, at + size));
     at += size;
-  }
+  });
   renderGroupAssignment(groups);
+}
+
+// Column title for group `gi` of `total`: which Switch it plays on,
+// whether that Switch records itself, and who it waits for.
+function tournamentGroupTitle(gi, total) {
+  if (total === 1) return 'GRAND FINAL · NO GROUP STAGE';
+  const label = String.fromCharCode(65 + gi);
+  const g = _tPlan && !_tPlan.final_only && _tPlan.groups.length === total
+    ? _tPlan.groups[gi] : null;
+  if (!g) return `GROUP ${label}`;
+  const before = _tPlan.groups.find(
+    o => o.switch === g.switch && o.order === g.order - 1);
+  return `GROUP ${label} · SWITCH ${g.switch}${g.capture ? ' 📸' : ''}` +
+         (before ? ` · AFTER ${before.label}` : '');
+}
+
+// The plan changed (another Switch, capture moved): retitle the drawn
+// columns without touching who is in them.
+function relabelTournamentGroups() {
+  const cols = document.querySelectorAll('#tGroupCols .draw-col');
+  cols.forEach((col, gi) => {
+    const h4 = col.querySelector('h4');
+    if (h4) h4.textContent = tournamentGroupTitle(gi, cols.length);
+  });
 }
 
 function renderGroupAssignment(groups) {
@@ -698,8 +831,7 @@ function renderGroupAssignment(groups) {
   if (!cols) return;
   cols.innerHTML = groups.map((players, gi) => `
     <div class="draw-col">
-      <h4>${groups.length === 1 ? 'GRAND FINAL · NO GROUP STAGE'
-            : `GROUP ${String.fromCharCode(65 + gi)}${gi < 2 ? ` · SWITCH ${gi + 1}` : ' · ANY FREE SWITCH'}`}</h4>
+      <h4>${esc(tournamentGroupTitle(gi, groups.length))}</h4>
       <div class="draw-rows">
         ${players.map(p => `
           <div class="draw-row">
@@ -799,10 +931,11 @@ async function submitNewTournament() {
     showToast('error', 'Each group needs at least 2 players');
     return;
   }
-  if (total < 3 || total > 10) {
-    showToast('error', 'A tournament needs 3–10 players');
+  if (total < 3 || total > 16) {
+    showToast('error', 'A tournament needs 3–16 players');
     return;
   }
+  const setup = _tournamentSetup();
 
   const btn = document.getElementById('createTournamentBtn');
   btn.disabled    = true;
@@ -812,7 +945,9 @@ async function submitNewTournament() {
     const resp = await fetch('/tournaments', {
       method:  'POST',
       headers: {'Content-Type': 'application/json'},
-      body:    JSON.stringify({ name, races_per_heat: races, groups }),
+      body:    JSON.stringify({ name, races_per_heat: races, groups,
+                                switches: setup.switches,
+                                capture_switches: setup.capture }),
     });
     const data = await resp.json();
     if (data.redirect) {
@@ -2084,5 +2219,8 @@ window.closeNewTournamentModal     = closeNewTournamentModal;
 window.addTournamentPlayerInput    = addTournamentPlayerInput;
 window.removeTournamentPlayerInput = removeTournamentPlayerInput;
 window.drawTournamentGroups        = drawTournamentGroups;
+window.tournamentSwitchesChanged   = tournamentSwitchesChanged;
+window.refreshTournamentPlan       = refreshTournamentPlan;
+window.fillCaptureSelect           = fillCaptureSelect;
 window.submitNewTournament         = submitNewTournament;
 window.confirmDeleteTournament     = confirmDeleteTournament;

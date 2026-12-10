@@ -53,15 +53,21 @@ def add_race(c, sid, places, track='Test Track'):
     return r
 
 
-def make_tournament(c, name='Cup', races=2, groups=None):
+def make_tournament(c, name='Cup', races=2, groups=None, **extra):
     groups = groups or [
         [{'name': 'Maya'}, {'name': 'Ishaan'}, {'name': 'Chris'},
          {'name': 'Sam'}],
         [{'name': 'Dylan'}, {'name': 'Alex'}, {'name': 'Jordan'}],
     ]
     r = c.post('/tournaments', json={
-        'name': name, 'races_per_heat': races, 'groups': groups})
+        'name': name, 'races_per_heat': races, 'groups': groups, **extra})
     return r
+
+
+def named_groups(*sizes):
+    """Groups of the given sizes with generated names: A1, A2, B1..."""
+    return [[{'name': f'{chr(65 + g)}{i + 1}'} for i in range(size)]
+            for g, size in enumerate(sizes)]
 
 
 def tdata(c, tid):
@@ -332,3 +338,118 @@ def test_titles_in_stats(client):
     assert 'TITLES' in page and '1 👑' in page
     player_page = client.get('/players/Cal').get_data(as_text=True)
     assert 'TOURNAMENT TITLES' in player_page
+
+
+# ── Night planner ─────────────────────────────────────────────
+def test_plan_endpoint(client):
+    assert client.get('/api/plan?players=9').status_code in (302, 403)
+    login(client)
+    plan = client.get(
+        '/api/plan?players=9&switches=2&capture=1&races=3').get_json()
+    assert [g['size'] for g in plan['groups']] == [3, 3, 3]
+    assert plan['advance']['wildcard'] is True
+    assert plan['steps']
+    assert client.get('/api/plan?players=17&switches=2').status_code == 400
+    assert client.get('/api/plan?players=x').status_code == 400
+    login(client, 'stats')
+    assert client.get('/api/plan?players=9').status_code in (302, 403)
+
+
+def test_sixteen_players_four_groups(client):
+    login(client)
+    assert make_tournament(client, groups=named_groups(4, 4, 4, 4, 2)
+                           ).status_code == 400            # 5 groups
+    assert make_tournament(client, groups=named_groups(4, 4, 4, 4),
+                           switches=5).status_code == 400
+    assert make_tournament(client, groups=named_groups(4, 4, 4, 4),
+                           switches=2, capture_switches=3).status_code == 400
+
+    r = make_tournament(client, groups=named_groups(4, 4, 4, 4),
+                        switches=2, capture_switches=1)
+    assert r.status_code == 200
+    tid = r.get_json()['id']
+    o = tdata(client, tid)
+    assert [g['label'] for g in o['groups']] == ['A', 'B', 'C', 'D']
+    assert [(g['switch'], g['order']) for g in o['groups']] == \
+        [(1, 1), (2, 1), (1, 2), (2, 2)]
+    assert [g['advance_slots'] for g in o['groups']] == [1, 1, 1, 1]
+    assert o['final_seats'] == 4
+    assert (o['switches'], o['capture_switches']) == (2, 1)
+
+    # Winners only, no wildcard seat.
+    for g in o['groups']:
+        add_race(client, g['session_id'], g['players'])
+        add_race(client, g['session_id'], g['players'])
+    o = tdata(client, tid)
+    assert [q['player'] for q in o['qualifiers']] == ['A1', 'B1', 'C1', 'D1']
+    assert o['run_sheet']['action'] == 'advance'
+
+    r = client.post(f'/tournaments/{tid}/advance',
+                    json={'players': ['A1', 'B1', 'C1', 'D1']})
+    assert r.get_json()['success']
+    o = tdata(client, tid)
+    assert o['final']['switch'] == 1
+    assert o['run_sheet']['switches'][0]['now']['title'] == 'GRAND FINAL'
+
+
+def test_run_sheet_follows_the_night(client):
+    login(client)
+    tid = make_tournament(client, groups=named_groups(3, 3, 3),
+                          switches=2, capture_switches=1).get_json()['id']
+    o = tdata(client, tid)
+    a, b, c = (g['session_id'] for g in o['groups'])
+    one, two = o['run_sheet']['switches']
+    assert (one['now']['session_id'], two['now']['session_id']) == (a, b)
+    assert [h['session_id'] for h in one['next']] == [c]
+    assert one['capture'] is True and two['capture'] is False
+
+    # Group B finishes first: Switch 2 frees up and is offered Group C.
+    add_race(client, b, ['B1', 'B2', 'B3'])
+    add_race(client, b, ['B1', 'B2', 'B3'])
+    two = tdata(client, tid)['run_sheet']['switches'][1]
+    assert two['free'] and two['suggest']['session_id'] == c
+
+    # Move guards, then take the offer.
+    url = f'/tournaments/{tid}/heats/{c}/switch'
+    assert client.post(url, json={'switch': 3}).status_code == 400
+    assert client.post(f'/tournaments/{tid}/heats/99999/switch',
+                       json={'switch': 2}).status_code == 404
+    assert client.post(url, json={'switch': 2}).get_json()['success']
+    o = tdata(client, tid)
+    one, two = o['run_sheet']['switches']
+    assert two['now']['session_id'] == c and one['next'] == []
+    state = client.get(f'/tournaments/{tid}/state').get_json()
+    assert state['sessions'][str(c)]['switch'] == 2
+    assert state['setup'] == [2, 1, 2]
+
+    # A Switch goes home: its unfinished heat joins the one that is left.
+    r = client.patch(f'/tournaments/{tid}', json={'switches': 1,
+                                                  'capture_switches': 1})
+    assert r.get_json()['success']
+    o = tdata(client, tid)
+    assert [g['switch'] for g in o['groups']] == [1, 1, 1]
+    queue = o['run_sheet']['switches'][0]
+    assert queue['now']['session_id'] == a
+    assert [h['session_id'] for h in queue['next']] == [c]
+    assert client.patch(f'/tournaments/{tid}',
+                        json={'switches': 1, 'capture_switches': 2}
+                        ).status_code == 400
+
+    # Viewers see the sheet but cannot move heats.
+    login(client, 'stats')
+    assert tdata(client, tid)['run_sheet']['headline']
+    assert client.post(url, json={'switch': 1}).status_code in (302, 403)
+
+
+def test_old_tournaments_get_seated_on_upgrade(client):
+    login(client)
+    tid = make_tournament(client, groups=named_groups(3, 3, 3)
+                          ).get_json()['id']
+    conn = beerio.get_db()
+    conn.execute('UPDATE sessions SET switch_num = 0, play_order = 0')
+    conn.commit()
+    conn.close()
+    beerio.init_db()                      # the migration backfills seats
+    o = tdata(client, tid)
+    assert [(g['switch'], g['order']) for g in o['groups']] == \
+        [(1, 1), (2, 1), (1, 2)]

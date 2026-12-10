@@ -33,7 +33,7 @@
   <a href="{{ url_for('tournament_detail', tournament_id=tournament.id) }}" class="chip">
     🏆 {{ tournament.name }} ·
     {% if tournament.stage == 'final' %}GRAND FINAL{% else %}GROUP {{ tournament.group_label }}{% endif %}
-    · VIEW BRACKET →
+    {% if tournament.switch %}· SWITCH {{ tournament.switch }} {% endif %}· VIEW BRACKET →
   </a>
 </div>
 {% endif %}

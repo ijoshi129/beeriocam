@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════════════════
    Beerio Kart Pro, tournament.js
-   The tournament page: bracket, group standings, advance/crown
-   flow, and the same 5s live refresh the session page uses.
+   The tournament page: run sheet, bracket, group standings,
+   advance/crown flow, and the same 5s live refresh the session page
+   uses.
    Relies on helpers from main.js (showToast, esc, PLAYER_COLORS).
    ═══════════════════════════════════════════════════════════ */
 
@@ -10,6 +11,7 @@ let _tLiveKey    = null;   // normalized /state key of that payload
 let _tRefreshing = false;
 let _tDoneGroups = null;   // group labels already announced as finished
 let _tPrevStatus = null;   // to catch the crowning moment
+let _tNowPlaying = null;   // Switch number -> session id playing there
 
 function pdotc(color) {
   if (!color) return '';
@@ -27,6 +29,128 @@ function groupRows(block) {
     }
   });
   return rows;
+}
+
+// ── Run sheet ─────────────────────────────────────────────────
+// What is on each Switch now, what is next, and one line saying what
+// to do. The server works it out (planner.build_run_sheet); this only
+// draws it.
+function _rsPlayers(heat) {
+  return heat.players.map(p =>
+    `<span class="rs-player">${pdotc(heat.player_colors[p])}${esc(p)}</span>`).join('');
+}
+
+// Admin control to move a heat: a select listing the other Switches.
+function _rsMove(heat, here, total) {
+  if (total < 2) return '';
+  let opts = '<option value="">MOVE…</option>';
+  for (let n = 1; n <= total; n++) {
+    if (n !== here) opts += `<option value="${n}">TO SWITCH ${n}</option>`;
+  }
+  return `<select class="rs-move admin-only" title="Move this heat to another Switch"` +
+         ` onchange="moveHeat(${heat.session_id}, this.value)">${opts}</select>`;
+}
+
+function _rsNow(heat, card, total) {
+  const race = Math.min(heat.race_count + 1, heat.races_target);
+  const prog = heat.done
+    ? `<span class="chip progress-chip done">${heat.race_count}/${heat.races_target} ✓</span>`
+    : `<span class="chip progress-chip">RACE ${race} OF ${heat.races_target}</span>`;
+  const pend = heat.pending_count
+    ? `<a class="chip pending-chip" href="/sessions/${heat.session_id}">` +
+      `${heat.pending_count} TO REVIEW</a>` : '';
+  // How this Switch's races reach the app.
+  let how;
+  if (!card.capture) {
+    how = '<span class="rs-how">✍ Enter each race by hand</span>';
+  } else if (heat.watcher) {
+    how = `<span class="watcher-badge" data-watcher-sid="${heat.session_id}">CAPTURE LIVE</span>`;
+  } else {
+    how = '<span class="rs-how warn">📸 Point the watcher at this heat</span>';
+  }
+  return `<div class="rs-slot now">` +
+         `<div class="rs-slot-head"><span class="rs-tag">NOW</span>` +
+         `<span class="rs-heat">${esc(heat.title)}</span>${prog}${pend}</div>` +
+         `<div class="rs-players">${_rsPlayers(heat)}</div>` +
+         `<div class="rs-slot-foot">${how}<span style="flex:1;"></span>` +
+         `${_rsMove(heat, card.num, total)}` +
+         `<a class="rs-open admin-only" href="/sessions/${heat.session_id}">OPEN →</a></div></div>`;
+}
+
+function _rsNext(heat, card, total) {
+  return `<div class="rs-slot next">` +
+         `<div class="rs-slot-head"><span class="rs-tag">NEXT</span>` +
+         `<span class="rs-heat">${esc(heat.title)}</span>` +
+         `<span style="flex:1;"></span>${_rsMove(heat, card.num, total)}</div>` +
+         `<div class="rs-players">${_rsPlayers(heat)}</div></div>`;
+}
+
+function _rsCard(card, total) {
+  const kind = card.capture ? '📸 AUTO-CAPTURE' : '✍ MANUAL';
+  let body;
+  if (card.now) {
+    body = _rsNow(card.now, card, total) +
+           card.next.map(h => _rsNext(h, card, total)).join('');
+  } else if (card.suggest) {
+    const h = card.suggest;
+    body = `<div class="rs-slot free"><div class="rs-free">FREE</div>` +
+           `<div class="rs-players">${esc(h.title)} is waiting on another Switch.</div>` +
+           `<div class="rs-slot-foot admin-only">` +
+           `<button class="btn btn-green btn-nav" onclick="moveHeat(${h.session_id}, ${card.num})">` +
+           `▶ PLAY ${esc(h.title)} HERE</button></div></div>`;
+  } else {
+    body = '<div class="rs-slot free"><div class="rs-free">DONE</div>' +
+           '<div class="rs-players">Nothing left to play here.</div></div>';
+  }
+  return `<div class="rs-card${card.now ? '' : ' idle'}">` +
+         `<div class="rs-card-head"><span>SWITCH ${card.num}</span>` +
+         `<span class="rs-kind">${kind}</span></div>${body}</div>`;
+}
+
+function renderRunSheet(o) {
+  const box = document.getElementById('runSheet');
+  if (!box) return;
+  const rs = o.run_sheet;
+  if (!rs || rs.action === 'done') {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  let cta = '';
+  if (rs.action === 'advance') {
+    cta = '<button class="btn btn-yellow btn-nav admin-only" onclick="openAdvanceModal()">' +
+          '⏫ ADVANCE TO FINAL</button>';
+  } else if (rs.action === 'crown') {
+    cta = '<button class="btn btn-yellow btn-nav admin-only" onclick="submitComplete()">' +
+          '👑 CROWN CHAMPION</button>';
+  }
+  box.innerHTML =
+    `<div class="rs-headline rs-${rs.action}"><span class="rs-what">WHAT'S NEXT</span>` +
+    `<span class="rs-line">${esc(rs.headline)}</span>${cta}</div>` +
+    `<div class="rs-grid">${rs.switches.map(c => _rsCard(c, o.switches)).join('')}</div>`;
+  box.style.display = '';
+}
+
+async function moveHeat(sessionId, switchNum) {
+  const o = _tOverview;
+  if (!o || !switchNum) return;
+  try {
+    const resp = await fetch(`/tournaments/${o.id}/heats/${sessionId}/switch`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ switch: Number(switchNum) }),
+    });
+    const data = await resp.json();
+    if (data.success) {
+      showToast('success', `Moved to Switch ${switchNum}`);
+    } else {
+      showToast('error', data.error || 'Could not move the heat');
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('error', 'Network error');
+  }
+  await refreshTournamentData();
 }
 
 // ── Bracket ───────────────────────────────────────────────────
@@ -182,15 +306,18 @@ function _panelRows(block, opts) {
 }
 
 function _panelHeader(title, block) {
-  const watch = `<span class="watcher-badge" id="watcherBadge-${block.session_id}"` +
+  const watch = `<span class="watcher-badge" data-watcher-sid="${block.session_id}"` +
                 `${block.watcher ? '' : ' style="display:none;"'}>CAPTURE LIVE</span>`;
+  const onSwitch = _tOverview && block.switch
+    ? `<span class="chip">SWITCH ${block.switch}` +
+      `${block.switch <= _tOverview.capture_switches ? ' 📸' : ''}</span>` : '';
   const prog  = block.done
     ? `<span class="chip progress-chip done">${block.race_count}/${block.races_target} ✓</span>`
     : `<span class="chip progress-chip">${block.race_count}/${block.races_target} RACES</span>`;
   const pend  = block.pending_count
     ? `<span class="chip pending-chip">${block.pending_count} TO REVIEW</span>` : '';
   return `<div class="session-card-header"><span class="group-title">${title}</span>` +
-         `<div class="group-meta">${watch}${prog}${pend}</div></div>`;
+         `<div class="group-meta">${watch}${onSwitch}${prog}${pend}</div></div>`;
 }
 
 const _panelTableHead =
@@ -201,13 +328,7 @@ function renderGroups(o) {
   const wrap    = document.getElementById('tourneyGroups');
   if (!wrap) return;
   if (section) section.style.display = o.groups.length ? '' : 'none';
-  // With three groups there are only two Switches: A and B start on
-  // Switch 1 and 2, C plays on whichever frees up first.
-  const hint = o.groups.length === 3
-    ? '<div class="form-hint" style="grid-column: 1 / -1; margin:0;">Groups A and B ' +
-      'start on Switches 1 and 2. Group C plays on whichever frees up first.</div>'
-    : '';
-  wrap.innerHTML = hint + o.groups.map(g =>
+  wrap.innerHTML = o.groups.map(g =>
     `<div class="session-card tourney-group-card">` +
     _panelHeader(`GROUP ${esc(g.label)}`, g) +
     `<table class="standings-table">${_panelTableHead}` +
@@ -274,6 +395,22 @@ function applyTournamentData(o) {
   }
   _tDoneGroups = new Set(o.groups.filter(g => g.done).map(g => g.label));
 
+  // A new heat reaching the front of a Switch's queue is the cue for
+  // those players to grab controllers.
+  const playing = {};
+  ((o.run_sheet && o.run_sheet.switches) || []).forEach(c => {
+    if (c.now) playing[c.num] = c.now;
+  });
+  if (_tNowPlaying) {
+    Object.entries(playing).forEach(([num, heat]) => {
+      if (_tNowPlaying[num] !== heat.session_id) {
+        showToast('info', `▶ ${heat.title} is up on Switch ${num}`);
+      }
+    });
+  }
+  _tNowPlaying = Object.fromEntries(
+    Object.entries(playing).map(([num, heat]) => [num, heat.session_id]));
+
   // Finalists' seat colours drive the champion's name colour and the
   // confetti palette in the takeover.
   STATE.playerColors = (o.final && o.final.player_colors) || {};
@@ -284,6 +421,7 @@ function applyTournamentData(o) {
 
   _tOverview = o;
   renderStatusStrip(o);
+  renderRunSheet(o);
   renderBracket(o);
   renderGroups(o);
   renderFinal(o);
@@ -297,9 +435,12 @@ function _tStateKey(state) {
   Object.keys(state.sessions || {}).sort().forEach(sid => {
     const s = state.sessions[sid];
     const norm = ids => [...ids].map(Number).sort((a, b) => a - b);
-    sessions[sid] = { p: norm(s.pending), c: norm(s.confirmed) };
+    // Seating and watcher presence are on the run sheet, so a moved
+    // heat or a watcher coming online redraws it too.
+    sessions[sid] = { p: norm(s.pending), c: norm(s.confirmed),
+                      sw: s.switch, o: s.order, w: !!s.watcher };
   });
-  return JSON.stringify({ status: state.status, sessions });
+  return JSON.stringify({ status: state.status, setup: state.setup, sessions });
 }
 
 async function refreshTournamentData() {
@@ -325,8 +466,9 @@ async function pollTournamentState() {
     if (!resp.ok || !(resp.headers.get('content-type') || '').includes('json')) return;
     const state = await resp.json();
     Object.entries(state.sessions || {}).forEach(([sid, s]) => {
-      const badge = document.getElementById(`watcherBadge-${sid}`);
-      if (badge) badge.style.display = s.watcher ? '' : 'none';
+      document.querySelectorAll(`#tourneyGroups [data-watcher-sid="${sid}"], ` +
+                                `#finalPanel [data-watcher-sid="${sid}"]`)
+        .forEach(badge => { badge.style.display = s.watcher ? '' : 'none'; });
     });
     const key = _tStateKey(state);
     if (key !== _tLiveKey && await refreshTournamentData()) _tLiveKey = key;
@@ -529,6 +671,9 @@ function openEditTournamentModal() {
   if (nameInput) nameInput.value = o.name;
   const races = document.getElementById('editTournamentRaces');
   if (races) races.value = String(o.races_per_heat);
+  const switches = document.getElementById('editTournamentSwitches');
+  if (switches) switches.value = String(o.switches);
+  fillCaptureSelect('editTournamentCapture', o.switches, o.capture_switches);
 
   // One input per player, grouped like the draw. Group rosters cover
   // everyone; a final-only tournament lists its finalists instead.
@@ -584,7 +729,11 @@ async function submitEditTournament() {
     const resp = await fetch(`/tournaments/${o.id}`, {
       method:  'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ name, races_per_heat: races, renames }),
+      body:    JSON.stringify({
+        name, races_per_heat: races, renames,
+        switches: parseInt(document.getElementById('editTournamentSwitches')?.value, 10) || o.switches,
+        capture_switches: parseInt(document.getElementById('editTournamentCapture')?.value, 10) || 0,
+      }),
     });
     const data = await resp.json();
     if (data.success) {
@@ -628,3 +777,4 @@ window.enterBigScreen    = enterBigScreen;
 window.openEditTournamentModal  = openEditTournamentModal;
 window.closeEditTournamentModal = closeEditTournamentModal;
 window.submitEditTournament     = submitEditTournament;
+window.moveHeat                 = moveHeat;

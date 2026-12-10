@@ -31,6 +31,10 @@
   <div class="champ-sub" id="championSub"></div>
 </div>
 
+<!-- Run sheet: what is on each Switch now and what comes next. Built
+     by the planner on the server, re-rendered by the live refresh. -->
+<div class="runsheet" id="runSheet" style="display:none;"></div>
+
 <!-- Bracket: groups → grand final → champion. Rendered by tournament.js
      from the overview payload, re-rendered by the live refresh. -->
 <div class="bracket" id="bracketBox"></div>
@@ -86,6 +90,23 @@
           <option value="5">5 races</option>
           <option value="6">6 races</option>
         </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🎮 SWITCHES</label>
+        <div class="form-row">
+          <select id="editTournamentSwitches" class="form-control"
+                  onchange="fillCaptureSelect('editTournamentCapture', this.value)">
+            <option value="1">1 Switch</option>
+            <option value="2">2 Switches</option>
+            <option value="3">3 Switches</option>
+            <option value="4">4 Switches</option>
+          </select>
+          <select id="editTournamentCapture" class="form-control"></select>
+        </div>
+        <div class="form-hint">
+          Someone brought another console, or one went home. Heats on a
+          removed Switch join the shortest remaining queue.
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">👥 PLAYERS (FIX A TYPO)</label>

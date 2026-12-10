@@ -13,6 +13,8 @@ from flask import (Flask, render_template, request, jsonify,
                    redirect, url_for, Response, send_from_directory,
                    session as flask_session)
 
+import planner
+
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'beerio-kart-secret-key-2024')
 
@@ -238,12 +240,36 @@ def init_db():
         "ALTER TABLE sessions ADD COLUMN tournament_id INTEGER",
         "ALTER TABLE sessions ADD COLUMN stage TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE sessions ADD COLUMN group_label TEXT NOT NULL DEFAULT ''",
+        # Night planner: how many Switches a tournament has (those with
+        # capture are numbered first), and which Switch each heat plays
+        # on plus its place in that Switch's queue. 0 = not seated yet.
+        "ALTER TABLE tournaments ADD COLUMN switches INTEGER NOT NULL DEFAULT 2",
+        "ALTER TABLE tournaments ADD COLUMN capture_switches INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE sessions ADD COLUMN switch_num INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE sessions ADD COLUMN play_order INTEGER NOT NULL DEFAULT 0",
     ):
         try:
             conn.execute(ddl)
             conn.commit()
         except sqlite3.OperationalError:
             pass  # Column already exists
+
+    # Tournaments from before the planner have heats with no Switch:
+    # seat them the way the planner would have.
+    for trow in conn.execute('SELECT id, switches FROM tournaments').fetchall():
+        unseated = conn.execute(
+            "SELECT id, stage FROM sessions WHERE tournament_id = ? "
+            'AND switch_num = 0 ORDER BY group_label, id',
+            (trow['id'],)).fetchall()
+        groups = [r['id'] for r in unseated if r['stage'] == 'group']
+        for sid, (switch, order) in zip(
+                groups, planner.assign_switches(len(groups), trow['switches'])):
+            conn.execute('UPDATE sessions SET switch_num = ?, play_order = ? '
+                         'WHERE id = ?', (switch, order, sid))
+        for r in unseated:
+            if r['stage'] != 'group':
+                conn.execute('UPDATE sessions SET switch_num = 1, '
+                             'play_order = 1 WHERE id = ?', (r['id'],))
 
     conn.commit()
     conn.close()
@@ -551,6 +577,8 @@ def _tournament_session_block(conn, sess, races_target):
         'session_id':    sid,
         'label':         sess['group_label'],
         'name':          sess['name'],
+        'switch':        sess['switch_num'] or 1,
+        'order':         sess['play_order'],
         'players':       players,
         'player_colors': {name: PLAYER_COLORS[i]
                           for i, name in enumerate(players[:4])},
@@ -564,19 +592,22 @@ def _tournament_session_block(conn, sess, races_target):
     }
 
 
-def _tournament_qualifiers(groups, base_slots):
+def _tournament_qualifiers(groups):
     """Default Grand Final roster in controller order: group winners
     first, then runners-up, 2 groups advance their top 2 (A1, B1, A2,
     B2); 3 groups advance their winners plus the best runner-up by
-    (points, wins). A group never advances whole, so a 2-player
-    head-to-head group sends only its winner. Sets each group's
+    (points, wins); 4 groups advance their winners only (the rule
+    itself lives in planner.advance_rule). A group never advances
+    whole, so a 2-player head-to-head group sends only its winner.
+    Sets each group's
     advance_slots and flags a group whose cut line is an exact
     points+wins tie (the advance modal is the tiebreak)."""
+    per_group, wildcard = planner.advance_rule(len(groups))
     winners = []
     runners = []
     for g in groups:
         rows  = g['standings']
-        slots = min(base_slots, max(1, len(g['players']) - 1))
+        slots = planner.advance_slots(len(groups), len(g['players']))
         g['advance_slots'] = slots
         cut_i = slots - 1
         g['tie'] = bool(
@@ -592,10 +623,12 @@ def _tournament_qualifiers(groups, base_slots):
                             'points': rows[1]['points'],
                             'wins': rows[1]['wins'],
                             'slots': slots})
-    if base_slots >= 2:
+    if per_group >= 2:
         return winners + [{'player': r['player'], 'group': r['group'],
                            'place': 2} for r in runners
                           if r['slots'] >= 2]
+    if not wildcard:
+        return winners
     # Single wildcard seat: best runner-up across the groups. An exact
     # points+wins tie between runners-up is flagged the same way as a
     # group cut-line tie, the advance modal is the tiebreak.
@@ -623,10 +656,9 @@ def _tournament_overview(conn, trow):
     finals   = [s for s in children if s['stage'] == 'final']
     final    = (_tournament_session_block(conn, finals[0], target)
                 if finals else None)
-    base_slots  = 2 if len(groups) <= 2 else 1
-    qualifiers  = _tournament_qualifiers(groups, base_slots)
+    qualifiers  = _tournament_qualifiers(groups)
     final_seats = (min(4, sum(g['advance_slots'] for g in groups) +
-                       (1 if len(groups) == 3 else 0))
+                       (1 if planner.advance_rule(len(groups))[1] else 0))
                    if groups else 0)
     all_players = [p for g in groups for p in g['players']]
     if not all_players and final:
@@ -643,6 +675,12 @@ def _tournament_overview(conn, trow):
         'qualifiers':     qualifiers,
         'all_players':    all_players,
         'final':          final,
+        'switches':         trow['switches'],
+        'capture_switches': trow['capture_switches'],
+        # What is on each Switch now, what is next, and what to do.
+        'run_sheet':      planner.build_run_sheet(
+            trow['status'], groups, final, trow['switches'],
+            trow['capture_switches'], champion=trow['champion']),
     }
 
 
@@ -883,7 +921,8 @@ def session_detail(session_id):
         if trow:
             tournament = {'id': trow['id'], 'name': trow['name'],
                           'stage': sess_dict.get('stage', ''),
-                          'group_label': sess_dict.get('group_label', '')}
+                          'group_label': sess_dict.get('group_label', ''),
+                          'switch': sess_dict.get('switch_num') or 0}
     conn.close()
 
     # Fallback for old sessions: detect players from race results
@@ -1116,15 +1155,54 @@ def delete_race(session_id, race_id):
 
 
 # ── Tournament routes ─────────────────────────────────────────
+def _switch_counts(data, switches, capture):
+    """Read {switches, capture_switches} from a request body, falling
+    back to the given current values. Returns (switches, capture) or
+    raises ValueError with the message to show."""
+    try:
+        if 'switches' in data:
+            switches = int(data['switches'])
+        if 'capture_switches' in data:
+            capture = int(data['capture_switches'])
+    except (TypeError, ValueError):
+        raise ValueError('Switch counts must be numbers')
+    if not 1 <= switches <= planner.MAX_SWITCHES:
+        raise ValueError(f'Switches must be 1-{planner.MAX_SWITCHES}')
+    if not 0 <= capture <= switches:
+        raise ValueError('Capture cannot exceed the number of Switches')
+    return switches, capture
+
+
+@app.route('/api/plan')
+@require_admin
+def plan_preview():
+    """The planner's answer for a head count and a Switch count, for
+    the new-tournament modal: ?players=13&switches=2&capture=1&races=3."""
+    try:
+        plan = planner.plan_tournament(
+            int(request.args.get('players', 0)),
+            switches=int(request.args.get('switches', 1)),
+            capture=int(request.args.get('capture', 0)),
+            races_per_heat=int(request.args.get('races', 3)))
+    except planner.PlanError as exc:
+        return jsonify({'error': str(exc)}), 400
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Counts must be numbers'}), 400
+    return jsonify(plan)
+
+
 @app.route('/tournaments', methods=['POST'])
 @require_admin
 def create_tournament():
     """Create a tournament and one session per group. Body:
-    {name, races_per_heat, groups: [[{name, character}, ...], ...]},
-    player order inside a group is the P1-P4 controller order on that
-    group's Switch, exactly as at session creation. A single group
-    means final-only (3-4 players): no group stage, the one session is
-    the Grand Final and the tournament starts in the final stage."""
+    {name, races_per_heat, switches, capture_switches,
+    groups: [[{name, character}, ...], ...]}, player order inside a
+    group is the P1-P4 controller order on that group's Switch,
+    exactly as at session creation. A single group means final-only
+    (3-4 players): no group stage, the one session is the Grand Final
+    and the tournament starts in the final stage. Groups are seated on
+    Switches by the planner, in waves when there are more groups than
+    Switches."""
     data      = request.get_json(silent=True) or {}
     name      = (data.get('name') or '').strip()
     groups_in = data.get('groups') or []
@@ -1137,8 +1215,13 @@ def create_tournament():
         return jsonify({'error': 'Tournament name is required'}), 400
     if not 2 <= races_per_heat <= 6:
         return jsonify({'error': 'Races per heat must be 2-6'}), 400
-    if not 1 <= len(groups_in) <= 3:
-        return jsonify({'error': 'A tournament needs 1-3 groups'}), 400
+    if not 1 <= len(groups_in) <= planner.MAX_GROUPS:
+        return jsonify({'error': 'A tournament needs '
+                                 f'1-{planner.MAX_GROUPS} groups'}), 400
+    try:
+        switches, capture = _switch_counts(data, 2, 1)
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
 
     seen   = set()
     groups = []
@@ -1166,31 +1249,39 @@ def create_tournament():
             return jsonify({'error': 'Each group needs 2-4 players'}), 400
         total += len(canonical)
         groups.append((canonical, characters))
-    if not 3 <= total <= 10:
-        return jsonify({'error': 'A tournament needs 3-10 players'}), 400
+    if not planner.MIN_PLAYERS <= total <= planner.MAX_PLAYERS:
+        return jsonify({'error': 'A tournament needs '
+                                 f'{planner.MIN_PLAYERS}-'
+                                 f'{planner.MAX_PLAYERS} players'}), 400
 
     final_only = len(groups) == 1
     conn = get_db()
     cur  = conn.execute(
-        'INSERT INTO tournaments (name, races_per_heat, status)'
-        ' VALUES (?, ?, ?)',
-        (name, races_per_heat, 'final' if final_only else 'group'))
+        'INSERT INTO tournaments (name, races_per_heat, status, switches,'
+        ' capture_switches) VALUES (?, ?, ?, ?, ?)',
+        (name, races_per_heat, 'final' if final_only else 'group',
+         switches, capture))
     tid = cur.lastrowid
     if final_only:
         players, characters = groups[0]
         conn.execute(
             'INSERT INTO sessions (name, players, characters, tournament_id,'
-            ' stage, group_label) VALUES (?,?,?,?,?,?)',
+            ' stage, group_label, switch_num, play_order)'
+            ' VALUES (?,?,?,?,?,?,?,?)',
             (f'{name} - GRAND FINAL', json.dumps(players),
-             json.dumps(characters), tid, 'final', ''))
+             json.dumps(characters), tid, 'final', '', 1, 1))
     else:
+        seating = planner.assign_switches(len(groups), switches)
         for i, (players, characters) in enumerate(groups):
             label = chr(ord('A') + i)
+            switch, order = seating[i]
             conn.execute(
                 'INSERT INTO sessions (name, players, characters,'
-                ' tournament_id, stage, group_label) VALUES (?,?,?,?,?,?)',
+                ' tournament_id, stage, group_label, switch_num,'
+                ' play_order) VALUES (?,?,?,?,?,?,?,?)',
                 (f'{name} - Group {label}', json.dumps(players),
-                 json.dumps(characters), tid, 'group', label))
+                 json.dumps(characters), tid, 'group', label,
+                 switch, order))
     conn.commit()
     conn.close()
     return jsonify({'id': tid,
@@ -1202,7 +1293,8 @@ def create_tournament():
 @require_admin
 def update_tournament(tournament_id):
     """Edit a tournament after creation: rename it (child session names
-    follow), change races_per_heat, or fix player-name typos. A rename
+    follow), change races_per_heat, change how many Switches (and
+    capture sticks) are in play, or fix player-name typos. A rename
     propagates everywhere the name is stored, rosters, characters,
     recorded race results, lap/total times, and the champion. Group
     membership and seat order stay fixed (that is the draw)."""
@@ -1231,6 +1323,13 @@ def update_tournament(tournament_id):
         if not 2 <= rph <= 6:
             conn.close()
             return jsonify({'error': 'Races per heat must be 2-6'}), 400
+
+    try:
+        switches, capture = _switch_counts(
+            data, trow['switches'], trow['capture_switches'])
+    except ValueError as exc:
+        conn.close()
+        return jsonify({'error': str(exc)}), 400
 
     # Current roster across every child session: lowercase -> display.
     display = {}
@@ -1303,9 +1402,69 @@ def update_tournament(tournament_id):
 
     champion = rn(trow['champion']) if trow['champion'] else ''
     conn.execute(
-        'UPDATE tournaments SET name = ?, races_per_heat = ?, champion = ? '
-        'WHERE id = ?', (new_name, rph, champion, tournament_id))
+        'UPDATE tournaments SET name = ?, races_per_heat = ?, champion = ?, '
+        'switches = ?, capture_switches = ? WHERE id = ?',
+        (new_name, rph, champion, switches, capture, tournament_id))
+    # A Switch that went home takes its heats with it: each one joins
+    # the back of the shortest remaining queue.
+    for c in children:
+        if c['switch_num'] > switches:
+            _seat_heat(conn, tournament_id, c['id'],
+                       _quietest_switch(conn, tournament_id, switches))
     conn.commit()
+    conn.close()
+    return jsonify({'success': True})
+
+
+def _seat_heat(conn, tournament_id, session_id, switch):
+    """Move a heat to the back of a Switch's queue."""
+    last = conn.execute(
+        'SELECT COALESCE(MAX(play_order), 0) AS m FROM sessions '
+        'WHERE tournament_id = ? AND switch_num = ? AND id != ?',
+        (tournament_id, switch, session_id)).fetchone()['m']
+    conn.execute('UPDATE sessions SET switch_num = ?, play_order = ? '
+                 'WHERE id = ?', (switch, last + 1, session_id))
+
+
+def _quietest_switch(conn, tournament_id, switches):
+    """The Switch (1..switches) with the fewest heats queued on it."""
+    load = {n: 0 for n in range(1, switches + 1)}
+    for row in conn.execute(
+            'SELECT switch_num FROM sessions WHERE tournament_id = ?',
+            (tournament_id,)).fetchall():
+        if row['switch_num'] in load:
+            load[row['switch_num']] += 1
+    return min(load, key=lambda n: (load[n], n))
+
+
+@app.route('/tournaments/<int:tournament_id>/heats/<int:session_id>/switch',
+           methods=['POST'])
+@require_admin
+def tournament_move_heat(tournament_id, session_id):
+    """Move a heat (a group or the final) to another Switch: body
+    {switch}. It joins the back of that Switch's queue, so moving a
+    waiting heat onto a free Switch makes it the one playing there."""
+    data = request.get_json(silent=True) or {}
+    conn = get_db()
+    trow = conn.execute('SELECT switches FROM tournaments WHERE id = ?',
+                        (tournament_id,)).fetchone()
+    sess = conn.execute(
+        'SELECT id, switch_num FROM sessions WHERE id = ? '
+        'AND tournament_id = ?', (session_id, tournament_id)).fetchone()
+    if not trow or not sess:
+        conn.close()
+        return jsonify({'error': 'Heat not found'}), 404
+    try:
+        switch = int(data.get('switch'))
+    except (TypeError, ValueError):
+        switch = 0
+    if not 1 <= switch <= trow['switches']:
+        conn.close()
+        return jsonify({'error': 'This tournament has Switches '
+                                 f"1-{trow['switches']}"}), 400
+    if switch != sess['switch_num']:
+        _seat_heat(conn, tournament_id, session_id, switch)
+        conn.commit()
     conn.close()
     return jsonify({'success': True})
 
@@ -1334,15 +1493,16 @@ def tournament_state(tournament_id):
     session_state across every child session. The page refetches the
     full overview when any of this changes."""
     conn = get_db()
-    trow = conn.execute('SELECT status FROM tournaments WHERE id = ?',
-                        (tournament_id,)).fetchone()
+    trow = conn.execute(
+        'SELECT status, switches, capture_switches, races_per_heat '
+        'FROM tournaments WHERE id = ?', (tournament_id,)).fetchone()
     if not trow:
         conn.close()
         return jsonify({'error': 'Tournament not found'}), 404
     sessions = {}
     for child in conn.execute(
-            'SELECT id FROM sessions WHERE tournament_id = ?',
-            (tournament_id,)).fetchall():
+            'SELECT id, switch_num, play_order FROM sessions '
+            'WHERE tournament_id = ?', (tournament_id,)).fetchall():
         sid  = child['id']
         rows = conn.execute(
             'SELECT id, status FROM races WHERE session_id = ? ORDER BY id',
@@ -1351,9 +1511,13 @@ def tournament_state(tournament_id):
             'pending':   [r['id'] for r in rows if r['status'] == 'proposed'],
             'confirmed': [r['id'] for r in rows if r['status'] == 'confirmed'],
             'watcher':   watcher_online(sid),
+            'switch':    child['switch_num'],
+            'order':     child['play_order'],
         }
     conn.close()
-    return jsonify({'status': trow['status'], 'sessions': sessions})
+    return jsonify({'status': trow['status'], 'sessions': sessions,
+                    'setup': [trow['switches'], trow['capture_switches'],
+                              trow['races_per_heat']]})
 
 
 @app.route('/tournaments/<int:tournament_id>/data')
@@ -1417,9 +1581,10 @@ def tournament_advance(tournament_id):
 
     conn.execute(
         'INSERT INTO sessions (name, players, characters, tournament_id,'
-        ' stage, group_label) VALUES (?,?,?,?,?,?)',
+        ' stage, group_label, switch_num, play_order)'
+        ' VALUES (?,?,?,?,?,?,?,?)',
         (f"{trow['name']} - GRAND FINAL", json.dumps(finalists),
-         json.dumps(characters), tournament_id, 'final', ''))
+         json.dumps(characters), tournament_id, 'final', '', 1, 1))
     conn.execute("UPDATE tournaments SET status = 'final' WHERE id = ?",
                  (tournament_id,))
     conn.commit()

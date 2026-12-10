@@ -1555,6 +1555,77 @@ img { max-width: 100%; }
   box-shadow: 0 0 14px rgba(255, 208, 37, .25);
 }
 
+/* ── Planner box (new-tournament modal) ─────────────────── */
+.plan-box {
+  background: #12142a; border: var(--bd-thin); border-radius: var(--rad-btn);
+  padding: 12px 14px; margin-top: 12px;
+  box-shadow: inset 3px 0 0 var(--yellow);
+}
+.plan-title { font-family: var(--display-font); font-size: 8px; color: var(--yellow); letter-spacing: 1px; margin-bottom: 8px; }
+.plan-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+.plan-steps li { margin-bottom: 2px; }
+.plan-steps li::marker { color: var(--mut); font-weight: 700; }
+.plan-total { margin-top: 8px; font-size: var(--fs-meta); color: var(--mut); }
+.plan-empty { font-size: 14px; color: var(--mut); }
+.plan-error { color: var(--red); font-weight: 700; }
+
+/* Sixteen names in one column is a long scroll: two on wide screens. */
+@media (min-width: 701px) {
+  #tPlayerInputsList { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+}
+
+/* ── Run sheet (what is on each Switch) ─────────────────── */
+.runsheet { margin: 0 0 24px; }
+.rs-headline {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--card); border: var(--bd); border-radius: var(--rad);
+  box-shadow: var(--sh), inset 5px 0 0 var(--yellow);
+  padding: 12px 16px; margin-bottom: 14px;
+}
+.rs-headline.rs-advance, .rs-headline.rs-crown { box-shadow: var(--sh), inset 5px 0 0 var(--green), var(--glow-green); }
+.rs-headline.rs-review { box-shadow: var(--sh), inset 5px 0 0 var(--red); }
+.rs-what { font-family: var(--display-font); font-size: 9px; color: var(--yellow); letter-spacing: 1px; white-space: nowrap; }
+.rs-line { flex: 1; min-width: 220px; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.rs-card {
+  background: var(--card); border: var(--bd); border-radius: var(--rad);
+  box-shadow: var(--sh); overflow: hidden;
+}
+.rs-card.idle { opacity: .8; }
+.rs-card-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--nav-bg); border-bottom: var(--bd-thin); padding: 10px 14px;
+  font-family: var(--display-font); font-size: 11px; color: var(--yellow); line-height: 1.6;
+}
+.rs-kind { font-size: 7px; color: var(--mut); letter-spacing: 1px; white-space: nowrap; }
+.rs-slot { padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.rs-slot:last-child { border-bottom: none; }
+.rs-slot.now { box-shadow: inset 4px 0 0 var(--green); background: rgba(23, 201, 100, .05); }
+.rs-slot.next { color: var(--mut); }
+.rs-slot-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rs-tag {
+  font-family: var(--display-font); font-size: 7px; letter-spacing: 1px;
+  padding: 4px 6px; border-radius: 4px; background: var(--line); color: var(--ink);
+}
+.rs-slot.now .rs-tag { background: var(--green); color: #04130a; }
+.rs-heat { font-family: var(--display-font); font-size: 11px; color: var(--ink); line-height: 1.6; margin-right: 4px; }
+.rs-slot.next .rs-heat { color: var(--mut); }
+.rs-players { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 14.5px; font-weight: 700; }
+.rs-slot.next .rs-players { font-weight: 600; font-size: 13.5px; }
+.rs-player { display: inline-flex; align-items: center; gap: 6px; }
+.rs-slot-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: var(--fs-meta); }
+.rs-how { color: var(--mut); font-weight: 700; }
+.rs-how.warn { color: var(--yellow); }
+.rs-open { font-family: var(--display-font); font-size: 8px; color: var(--mut); text-decoration: none; letter-spacing: 1px; }
+.rs-open:hover { color: var(--ink); }
+.rs-free { font-family: var(--display-font); font-size: 11px; color: var(--mut); line-height: 1.6; }
+.rs-move {
+  font-family: var(--display-font); font-size: 7px; letter-spacing: 1px;
+  background: var(--nav-bg); color: var(--mut); border: var(--bd-thin);
+  border-radius: 6px; padding: 5px 6px; cursor: pointer;
+}
+a.pending-chip { text-decoration: none; }
+
 /* ── Big-screen (fullscreen spectator) mode ─────────────── */
 :fullscreen .navbar, :fullscreen .admin-only { display: none !important; }
 :fullscreen .group-foot { display: none; }
