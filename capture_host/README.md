@@ -96,8 +96,10 @@ The terminal walks through three screens:
    saved to `config.json`, and skipped automatically from then on (it
    only stops here again if the app cannot be reached).
 2. **Sessions**: pick which session captured races attach to (or pass
-   `--session ID` to skip it). The last entry runs a plain preview with
-   capture off.
+   `--session ID` to skip it). While a tournament is running, its
+   Switches are listed first: pick one and the watcher follows it all
+   night (see below). The last entry runs a plain preview with capture
+   off.
 3. **Dashboard**: the live control panel, described below.
 
 `--no-tui` swaps all of this for the old plain-terminal prompts, which
@@ -130,6 +132,33 @@ need a hand-filled `config.json` (copy `config.json.example`).
   still shows everything.
 - The capture beep uses `canberra-gtk-play`, `paplay`, or `aplay`,
   whichever exists; without them it falls back to the terminal bell.
+
+## Tournaments: following a Switch
+
+In a tournament every group and the Grand Final is its own session
+with its own P1 to P4 roster, and the heat on a Switch changes through
+the night. Instead of restarting the watcher for each one, pick
+**follow Switch N** on the sessions screen (or pass `--tournament ID
+--switch N`). The watcher then asks the app, with every heartbeat,
+which heat is at the front of that Switch's queue, and re-points itself
+when the answer changes: new roster, new place to post, and the
+"capture live" badge moves with it. It carries on into the Grand Final
+once the admin advances, and waits quietly whenever its Switch has
+nothing to play.
+
+- Switch numbers are the ones on the tournament page's run sheet. The
+  watcher cannot tell which console it is plugged into, so pick the
+  Switch its capture stick is actually on.
+- It only changes heat between races, never while a race is being
+  timed or a results panel is being read.
+- A heat counts as finished once all its races have been captured,
+  confirmed or not, so the next group can start racing before the
+  admin has reviewed the last one.
+- Renaming a player in the app reaches a following watcher by itself.
+  A watcher attached to a single session still needs a restart.
+- Players sit in the controller order the run sheet shows for their
+  heat; the dashboard and the preview show the new roster the moment
+  the watcher moves on.
 
 ## Capturing races
 
@@ -216,6 +245,8 @@ both the dashboard and the preview window.
 | `--width` / `--height` / `--fps` | Requested capture mode. Default 1920x1080@30. |
 | `--mirror` | Flip the preview horizontally. |
 | `--session ID` | Attach captured races to this session (skips the prompt). |
+| `--tournament ID` | Follow a Switch through this tournament, moving from heat to heat (skips the prompt). |
+| `--switch N` | Which Switch to follow with `--tournament`. Default 1. |
 | `--config PATH` | Use a config file other than `config.json`. |
 | `--no-autodetect` | Don't auto-detect results screens; capture only on `r`. |
 

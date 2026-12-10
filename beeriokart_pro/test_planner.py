@@ -152,3 +152,40 @@ def test_run_sheet_final_and_complete():
     rs = planner.build_run_sheet('complete', [], final, 2, 1, champion='Maya')
     assert rs == {'action': 'done', 'switches': [],
                   'headline': 'Maya is the champion.'}
+
+
+# ── Capture target ────────────────────────────────────────────
+def test_capture_target_walks_the_queue():
+    a, b, c = block('A', 1, 1), block('B', 2, 1), block('C', 1, 2)
+    target = lambda **kw: planner.capture_target('group', [a, b, c], None, **kw)
+    assert target(switch=1) is a
+    assert target(switch=2) is b
+    assert target(switch=3) is None
+
+    # A race waiting for review counts: the players have moved on.
+    a.update(race_count=2, pending_count=1)
+    assert target(switch=1) is c
+    b.update(race_count=3, done=True)
+    assert target(switch=2) is None
+
+
+def test_capture_target_does_not_drag_a_watcher_back():
+    a = block('A', 1, 1, races=2)             # a bad read was discarded
+    c = block('C', 1, 2, races=1)             # the next group is mid-heat
+    target = lambda cur: planner.capture_target('group', [a, c], None, 1,
+                                                current=cur)
+    assert target(c['session_id']) is c       # stay with the heat in play
+    assert target(None) is a                  # a fresh watcher starts at A
+    c.update(race_count=0)
+    assert target(c['session_id']) is a       # C not started: go replay A
+    c.update(race_count=3)
+    assert target(c['session_id']) is a       # C filled: back for the replay
+
+
+def test_capture_target_final_and_complete():
+    final = block('', 1, 1, races=1)
+    assert planner.capture_target('final', [], final, 1) is final
+    assert planner.capture_target('final', [], final, 2) is None
+    final.update(race_count=3)
+    assert planner.capture_target('final', [], final, 1) is None
+    assert planner.capture_target('complete', [], final, 1) is None

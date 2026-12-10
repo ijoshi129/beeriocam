@@ -18,6 +18,28 @@ def ordinal(n):
     return f"{n}{suffix}"
 
 
+def session_maps(session):
+    """(number_map, character_map) for a session from the capture API.
+
+    Player numbers follow the order players were entered when the
+    session was created: first player = P1 (yellow), then P2 (blue),
+    P3 (red), P4 (green), matching Mario Kart World's fixed colours.
+    Older sessions also carry a {person: character} map for the cloud
+    readers; it is inverted to {character: person} for matching what a
+    model reads.
+    """
+    number_map = {int(num): person for person, num
+                  in (session.get("player_numbers") or {}).items()}
+    if not number_map:
+        number_map = {i: name for i, name
+                      in enumerate(session.get("players") or [], start=1)}
+    character_map = {char.strip().lower(): person
+                     for person, char
+                     in (session.get("characters") or {}).items()
+                     if person and char}
+    return number_map, character_map
+
+
 def map_results(read_result, character_map, number_map, log=print):
     """Build the race payload from a RaceReadResult.
 

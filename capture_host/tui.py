@@ -7,7 +7,9 @@ The whole capture-side experience runs in here:
 The connect screen holds the app URL and capture token (pasted from the
 app's CAPTURE button) and writes them to config.json, so the file never
 needs hand-editing. When the saved settings already work it connects by
-itself and goes straight to the session list. The dashboard shows
+itself and goes straight to the session list, which leads with the
+Switches of any running tournament: pick one and the watcher follows
+it from heat to heat without a restart. The dashboard shows
 status, the player-colour roster, an event log, and the tunable
 settings, adjustable with the arrow keys while the watcher runs.
 
@@ -30,7 +32,8 @@ from textual.widgets.option_list import Option
 
 from config import ConfigError, load_config
 from flask_client import CaptureClientError, FlaskClient
-from watch import UILink, build_flow, run_preview
+from watch import (UILink, build_flow, follow_choices, pick_follow,
+                   run_preview)
 from vision import VisionError
 
 # Rich/hex versions of the players' fixed colours (P1-P4).
@@ -118,16 +121,23 @@ class ConnectScreen(Screen):
 
 
 class SessionScreen(Screen):
-    """Pick which session captured races attach to."""
+    """Pick what captured races attach to: a Switch to follow through
+    a tournament (listed first), or a single session."""
 
-    def __init__(self, sessions):
+    def __init__(self, sessions, tournaments=None):
         super().__init__()
         self.sessions = sessions
+        self.follows = follow_choices(tournaments)
 
     def compose(self) -> ComposeResult:
-        yield Static("Pick the session for tonight (newest first). "
-                     "Enter selects.", id="session-help")
-        options = []
+        help_text = ("Pick the session for tonight (newest first). "
+                     "Enter selects.")
+        if self.follows:
+            help_text = ("Follow a Switch and the watcher moves from heat "
+                         "to heat by itself, or pick one session (newest "
+                         "first). Enter selects.")
+        yield Static(help_text, id="session-help")
+        options = [Option(label) for label, _ in self.follows]
         for s in self.sessions:
             roster = ", ".join(
                 f"P{n} {name}"
@@ -142,6 +152,11 @@ class SessionScreen(Screen):
 
     def on_option_list_option_selected(self, event):
         index = event.option_index
+        if index < len(self.follows):
+            follow = self.follows[index][1]
+            self.app.start_session(follow["target"], follow=follow)
+            return
+        index -= len(self.follows)
         if index >= len(self.sessions):
             self.app.exit("preview")
         else:
@@ -203,7 +218,9 @@ class DashboardScreen(Screen):
         if ui.recording:
             text.append("  ● REC", style="bold red")
         text.append("\n")
-        text.append(f"session   {flow.session['name']}\n")
+        if flow.follower is not None:
+            text.append(f"following {flow.follower.label}\n")
+        text.append(f"session   {flow.session_name}\n")
         text.append("detector  ")
         text.append(f"{state}  "
                     f"({flow.detector.static_fraction * 100:.0f}% still)\n",
@@ -218,6 +235,8 @@ class DashboardScreen(Screen):
             text.append(f" P{n} {name} ",
                         style=f"bold black on {PLAYER_HEX.get(n, 'grey50')}")
             text.append("  ")
+        if not text and self.app.flow.session is None:
+            return Text("no heat on this Switch right now", style="grey62")
         return text or Text("no players in this session")
 
     def _config_text(self):
@@ -312,7 +331,7 @@ class WatcherTUI(App):
     #connect-note { margin: 1 2; color: $warning; }
     #session-help { margin: 1 2; }
     #session-list { margin: 0 2; }
-    #status  { height: 6; border: round $primary; padding: 0 1; }
+    #status  { height: 7; border: round $primary; padding: 0 1; }
     #players { height: 3; border: round $primary; padding: 0 1; }
     #config  { height: 10; border: round $primary; padding: 0 1; }
     #events  { height: 1fr; border: round $primary; padding: 0 1; }
@@ -348,15 +367,16 @@ class WatcherTUI(App):
         except CaptureClientError as exc:
             self.call_from_thread(self._connect_failed, str(exc))
             return
+        tournaments = client.list_targets()
         self.call_from_thread(self._connected, client, base_url, token,
-                              sessions)
+                              sessions, tournaments)
 
     def _connect_failed(self, message):
         screen = self.screen
         if isinstance(screen, ConnectScreen):
             screen.note(message)
 
-    def _connected(self, client, base_url, token, sessions):
+    def _connected(self, client, base_url, token, sessions, tournaments):
         self.client = client
         self._save_flask(base_url, token)
         try:
@@ -365,6 +385,16 @@ class WatcherTUI(App):
             self._connect_failed(str(exc))
             return
 
+        if self.args.tournament is not None:
+            follow = pick_follow(tournaments, self.args.tournament,
+                                 self.args.switch)
+            if follow is None:
+                self._connect_failed(
+                    f"Tournament {self.args.tournament} has no Switch "
+                    f"{self.args.switch or 1} to follow (or it is over).")
+                return
+            self.start_session(follow["target"], follow=follow)
+            return
         wanted = self.args.session
         if wanted is not None:
             match = [s for s in sessions if s["id"] == wanted]
@@ -373,7 +403,7 @@ class WatcherTUI(App):
                 return
             self._connect_failed(f"Session {wanted} was not found.")
             return
-        self.push_screen(SessionScreen(sessions))
+        self.push_screen(SessionScreen(sessions, tournaments))
 
     def _save_flask(self, base_url, token):
         data = _read_raw_config(self.config_path)
@@ -387,17 +417,23 @@ class WatcherTUI(App):
                                     encoding="utf-8")
 
     # ── capture ───────────────────────────────────────────────
-    def start_session(self, session):
+    def start_session(self, session, follow=None):
         try:
             self.flow = build_flow(self.config, self.client, session,
-                                   self.args, log=lambda *_: None)
+                                   self.args, log=lambda *_: None,
+                                   follow=follow)
         except VisionError as exc:
             self._connect_failed(str(exc))
             return
         self.ui = UILink()
         self.ui.show_preview = self.config.get("show_preview", True)
         self.flow.log = self.ui.log
-        self.ui.log(f"capture on, session '{session['name']}'")
+        if follow is not None:
+            self.ui.log(f"capture on, following {self.flow.follower.label}")
+            self.ui.log(f"capturing '{session['name']}'" if session
+                        else self.flow.follower.idle_status())
+        else:
+            self.ui.log(f"capture on, session '{session['name']}'")
 
         def worker():
             try:

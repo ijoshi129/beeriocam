@@ -47,6 +47,20 @@ class FlaskClient:
             return {}
         return resp.json().get("templates", {})
 
+    def list_targets(self):
+        """Tournaments whose Switches a watcher can follow: [{id, name,
+        status, switches: [{switch, capture, target}]}]. Empty on older
+        servers that lack the endpoint."""
+        try:
+            resp = requests.get(
+                f"{self.base_url}/api/capture/targets",
+                headers=self._headers(), timeout=self.timeout)
+        except requests.RequestException:
+            return []
+        if resp.status_code != 200:
+            return []
+        return resp.json().get("tournaments", [])
+
     def post_capture(self, session_id, results, total_times=None,
                      lap_times=None, track_name=None, track_slug=None,
                      frame_jpeg=None, track_hint=None, needs_review=False):
@@ -90,6 +104,30 @@ class FlaskClient:
                 timeout=5)
         except requests.RequestException:
             pass
+
+    def follow_heartbeat(self, tournament_id, switch, session_id=None):
+        """A presence beat from a watcher following a Switch. Returns
+        the app's reply {status, target}, where target is the heat that
+        Switch should be capturing (or None); {"gone": True} when the
+        tournament no longer exists; None when the app could not be
+        reached or did not understand, so the caller keeps what it has."""
+        try:
+            resp = requests.post(
+                f"{self.base_url}/api/capture/heartbeat",
+                headers=self._headers(),
+                json={"tournament_id": tournament_id, "switch": switch,
+                      "session_id": session_id},
+                timeout=5)
+        except requests.RequestException:
+            return None
+        if resp.status_code == 404:
+            return {"gone": True}
+        if resp.status_code != 200:
+            return None
+        try:
+            return resp.json()
+        except ValueError:
+            return None
 
     def start_heartbeat(self, session_id, interval=5):
         """Beat every `interval` seconds from a daemon thread, so the

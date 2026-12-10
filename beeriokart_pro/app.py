@@ -1800,6 +1800,65 @@ def capture_track_templates():
     return jsonify({'templates': templates})
 
 
+def _switch_targets(conn, trow, current=None):
+    """For each Switch of a tournament, the heat its watcher should be
+    capturing right now (planner.capture_target), shaped like a
+    /api/capture/sessions entry so the watcher treats it as one:
+    {switch: session-dict or None}."""
+    target   = trow['races_per_heat']
+    children = _tournament_children(conn, trow['id'])
+    rows     = {s['id']: s for s in children}
+    blocks   = [_tournament_session_block(conn, s, target) for s in children]
+    groups   = [b for b in blocks if rows[b['session_id']]['stage'] == 'group']
+    finals   = [b for b in blocks if rows[b['session_id']]['stage'] == 'final']
+    out = {}
+    for switch in range(1, trow['switches'] + 1):
+        heat = planner.capture_target(
+            trow['status'], groups, finals[0] if finals else None, switch,
+            current=current)
+        if heat is None:
+            out[switch] = None
+            continue
+        sess    = rows[heat['session_id']]
+        players = heat['players']
+        out[switch] = {
+            'id': sess['id'], 'name': sess['name'],
+            'title': ('GRAND FINAL' if sess['stage'] == 'final'
+                      else f"GROUP {sess['group_label']}"),
+            'players': players,
+            'player_numbers': {name: i for i, name in enumerate(players, 1)},
+            'characters': json.loads(sess['characters'] or '{}'),
+            'race_count': heat['race_count'],
+            'pending_count': heat['pending_count'],
+            'races_target': heat['races_target'],
+        }
+    return out
+
+
+@app.route('/api/capture/targets', methods=['GET'])
+@require_capture_token
+def capture_targets():
+    """Tournaments a watcher can follow, with what each Switch should
+    be capturing right now. A watcher that follows a Switch re-points
+    itself as the run sheet moves on, instead of being restarted for
+    every heat."""
+    conn = get_db()
+    tournaments = []
+    for trow in conn.execute(
+            "SELECT * FROM tournaments WHERE status != 'complete' "
+            'ORDER BY created_at DESC, id DESC').fetchall():
+        targets = _switch_targets(conn, trow)
+        tournaments.append({
+            'id': trow['id'], 'name': trow['name'], 'status': trow['status'],
+            'switches': [{'switch': n,
+                          'capture': n <= trow['capture_switches'],
+                          'target': targets[n]}
+                         for n in sorted(targets)],
+        })
+    conn.close()
+    return jsonify({'tournaments': tournaments})
+
+
 @app.route('/api/capture/sessions', methods=['GET'])
 @require_capture_token
 def capture_sessions():
@@ -1830,9 +1889,39 @@ def capture_sessions():
 @require_capture_token
 def capture_heartbeat():
     """Presence beacon from the capture host. Fresh beats light up the
-    'capture live' badge on the session page."""
+    'capture live' badge on the session page.
+
+    A watcher following a Switch sends {tournament_id, switch} (plus
+    the session_id it is currently posting to, if any) and gets back
+    the heat that Switch should be capturing: {status, target}."""
     data = request.get_json(silent=True) or {}
     session_id = data.get('session_id')
+    if data.get('tournament_id'):
+        try:
+            tournament_id = int(data['tournament_id'])
+            switch        = int(data.get('switch') or 0)
+            current       = int(session_id) if session_id else None
+        except (TypeError, ValueError):
+            return jsonify({'error': 'ids must be numbers'}), 400
+        conn = get_db()
+        trow = conn.execute('SELECT * FROM tournaments WHERE id = ?',
+                            (tournament_id,)).fetchone()
+        if not trow:
+            conn.close()
+            return jsonify({'error': 'Tournament not found'}), 404
+        if not 1 <= switch <= trow['switches']:
+            conn.close()
+            return jsonify({'error': 'This tournament has Switches '
+                                     f"1-{trow['switches']}"}), 400
+        target = _switch_targets(conn, trow, current=current)[switch]
+        conn.close()
+        # The badge belongs to the heat the watcher is actually on; it
+        # catches up to a new target between races.
+        seen = current or (target['id'] if target else None)
+        if seen:
+            _watcher_seen[seen] = time.time()
+        return jsonify({'success': True, 'status': trow['status'],
+                        'target': target})
     if not session_id:
         return jsonify({'error': 'session_id is required'}), 400
     try:

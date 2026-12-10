@@ -453,3 +453,86 @@ def test_old_tournaments_get_seated_on_upgrade(client):
     o = tdata(client, tid)
     assert [(g['switch'], g['order']) for g in o['groups']] == \
         [(1, 1), (2, 1), (1, 2)]
+
+
+# ── Watcher follows a Switch ──────────────────────────────────
+def capture_post(c, sid, places):
+    r = c.post('/api/capture/race', headers={'X-Capture-Token': 'testtoken'},
+               json={'session_id': sid, 'results': {'places': {
+                   f'{i + 1}th': p for i, p in enumerate(places)}}})
+    assert r.status_code == 200
+    return r.get_json()
+
+
+def test_capture_targets_and_follow_heartbeat(client):
+    hdrs = {'X-Capture-Token': 'testtoken'}
+    assert client.get('/api/capture/targets').status_code == 403
+    assert client.get('/api/capture/targets',
+                      headers=hdrs).get_json() == {'tournaments': []}
+
+    login(client)
+    tid = make_tournament(client, races=3, groups=named_groups(3, 3, 3),
+                          switches=2, capture_switches=1).get_json()['id']
+    a, b, c = (g['session_id'] for g in tdata(client, tid)['groups'])
+
+    t = client.get('/api/capture/targets',
+                   headers=hdrs).get_json()['tournaments'][0]
+    assert (t['id'], t['status']) == (tid, 'group')
+    one, two = t['switches']
+    assert (one['switch'], one['capture'], two['capture']) == (1, True, False)
+    assert one['target']['id'] == a and two['target']['id'] == b
+    assert one['target']['title'] == 'GROUP A'
+    assert one['target']['player_numbers'] == {'A1': 1, 'A2': 2, 'A3': 3}
+
+    def beat(switch, session_id=None, tournament=tid):
+        return client.post('/api/capture/heartbeat', headers=hdrs, json={
+            'tournament_id': tournament, 'switch': switch,
+            'session_id': session_id})
+
+    assert beat(1, tournament=999).status_code == 404
+    assert beat(3).status_code == 400
+    assert beat(1).get_json()['target']['id'] == a
+    assert client.get(f'/sessions/{a}/state').get_json()['watcher'] is True
+
+    # Two races captured, both waiting for review: still Group A.
+    capture_post(client, a, ['A1', 'A2', 'A3'])
+    capture_post(client, a, ['A2', 'A1', 'A3'])
+    assert beat(1, a).get_json()['target']['id'] == a
+    # The third fills the heat, confirmed or not: on to Group C.
+    last = capture_post(client, a, ['A1', 'A3', 'A2'])
+    reply = beat(1, a).get_json()
+    assert reply['target']['id'] == c and reply['target']['title'] == 'GROUP C'
+
+    # Group C gets going, then a bad read from Group A is discarded.
+    # The watcher stays with the heat in play.
+    capture_post(client, c, ['C1', 'C2', 'C3'])
+    assert client.delete(
+        f"/sessions/{a}/races/{last['race_id']}").get_json()['success']
+    assert beat(1, c).get_json()['target']['id'] == c
+    assert beat(1).get_json()['target']['id'] == a       # a fresh watcher
+
+    # Fill everything, advance: the final lands on Switch 1 by itself.
+    capture_post(client, a, ['A1', 'A3', 'A2'])
+    for _ in range(2):
+        capture_post(client, c, ['C1', 'C2', 'C3'])
+    for _ in range(3):
+        add_race(client, b, ['B1', 'B2', 'B3'])
+    reply = beat(1, c).get_json()
+    assert reply['target'] is None and reply['status'] == 'group'
+    assert client.post(f'/tournaments/{tid}/advance', json={
+        'players': ['A1', 'B1', 'C1']}).get_json()['success']
+    reply = beat(1).get_json()
+    assert reply['status'] == 'final'
+    assert reply['target']['title'] == 'GRAND FINAL'
+    assert reply['target']['players'] == ['A1', 'B1', 'C1']
+    assert beat(2).get_json()['target'] is None
+
+    # A finished tournament drops out of the list.
+    fid = reply['target']['id']
+    add_race(client, fid, ['A1', 'B1', 'C1'])
+    assert client.post(f'/tournaments/{tid}/complete',
+                       json={}).get_json()['success']
+    assert beat(1, fid).get_json() == {'success': True, 'status': 'complete',
+                                       'target': None}
+    assert client.get('/api/capture/targets',
+                      headers=hdrs).get_json() == {'tournaments': []}

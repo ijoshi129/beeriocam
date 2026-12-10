@@ -706,13 +706,13 @@ def run_preview(cap, device_name, mirror, flow=None, ui=None):
     if headless and (ui is None or ui.show_preview):
         say("Preview window unavailable " + reason)
 
+    titled = None   # the session name the window title last showed
+
     def open_window():
-        nonlocal window_open
+        nonlocal window_open, titled
         cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(WINDOW_NAME, 1280, 720)
-        if flow:
-            cv2.setWindowTitle(
-                WINDOW_NAME, f"Beeriocam - {flow.session['name']}")
+        titled = None
         window_open = True
 
     def close_window():
@@ -782,6 +782,11 @@ def run_preview(cap, device_name, mirror, flow=None, ui=None):
             continue
         if not window_open:
             open_window()
+        # A watcher following a Switch changes heat as the night moves
+        # on; the title keeps saying which one it is on.
+        if flow and flow.session_name != titled:
+            titled = flow.session_name
+            cv2.setWindowTitle(WINDOW_NAME, f"Beeriocam - {titled}")
 
         display = frame.copy()
         if mirror:
@@ -825,60 +830,103 @@ def run_preview(cap, device_name, mirror, flow=None, ui=None):
         ui.stop.set()
 
 
-def choose_session(sessions, session_arg):
-    """Pick which Flask session captured races attach to."""
-    if not sessions:
-        print("No sessions exist in the app yet, create one first.")
-        return None
-    if session_arg is not None:
+def follow_choices(tournaments):
+    """The Switches a watcher can follow, flattened for a picker:
+    [(label, follow)], follow being {tournament, switch, target} as
+    build_flow takes it. Switches with capture come first."""
+    choices = []
+    for t in tournaments or []:
+        for sw in sorted(t.get("switches") or [],
+                         key=lambda s: (not s.get("capture"), s["switch"])):
+            target = sw.get("target")
+            now = (f"now: {target.get('title') or target['name']}"
+                   if target else "nothing to play yet")
+            manual = "" if sw.get("capture") else ", marked manual"
+            label = (f"{t['name']} - follow Switch {sw['switch']}  "
+                     f"({now}{manual})")
+            choices.append((label, {"tournament": t,
+                                    "switch": sw["switch"],
+                                    "target": target}))
+    return choices
+
+
+def pick_follow(tournaments, tournament_arg, switch_arg):
+    """Resolve --tournament / --switch to a follow dict, or None."""
+    for _, follow in follow_choices(tournaments):
+        if (follow["tournament"]["id"] == tournament_arg
+                and follow["switch"] == (switch_arg or 1)):
+            return follow
+    return None
+
+
+def choose_target(sessions, tournaments, args):
+    """Pick what captured races attach to: a Switch to follow through
+    a tournament, or a single session. Returns (session, follow), both
+    None when capture should stay off."""
+    if args.tournament is not None:
+        follow = pick_follow(tournaments, args.tournament, args.switch)
+        if follow is None:
+            print(f"Tournament {args.tournament} has no Switch "
+                  f"{args.switch or 1} to follow (or it is over).")
+            return None, None
+        return follow["target"], follow
+    if args.session is not None:
         for s in sessions:
-            if s["id"] == session_arg:
-                return s
-        print(f"Session {session_arg} was not found.")
-        return None
-    if len(sessions) == 1:
-        return sessions[0]
-    print("Sessions (newest first):")
-    for i, s in enumerate(sessions, 1):
+            if s["id"] == args.session:
+                return s, None
+        print(f"Session {args.session} was not found.")
+        return None, None
+
+    follows = follow_choices(tournaments)
+    if not sessions and not follows:
+        print("No sessions exist in the app yet, create one first.")
+        return None, None
+    if len(sessions) == 1 and not follows:
+        return sessions[0], None
+    entries = [(label, None, follow) for label, follow in follows]
+    for s in sessions:
         players = s.get("players") or []
         roster = ", ".join(f"P{n} {name}"
                            for n, name in enumerate(players, 1))
-        print(f"  {i}. {s['name']}  ({roster or 'no players'})")
+        entries.append((f"{s['name']}  ({roster or 'no players'})", s, None))
+    if follows:
+        print("Follow a Switch through a tournament, or pick one session:")
+    else:
+        print("Sessions (newest first):")
+    for i, (label, _, _) in enumerate(entries, 1):
+        print(f"  {i}. {label}")
     while True:
-        choice = input("Pick a session number (blank = skip capture): ").strip()
+        choice = input("Pick a number (blank = skip capture): ").strip()
         if not choice:
-            return None
-        if choice.isdigit() and 1 <= int(choice) <= len(sessions):
-            return sessions[int(choice) - 1]
+            return None, None
+        if choice.isdigit() and 1 <= int(choice) <= len(entries):
+            _, session, follow = entries[int(choice) - 1]
+            return (follow["target"] if follow else session), follow
         print("  not a valid choice.")
 
 
-def build_flow(config, client, session, args, log=print):
+def build_flow(config, client, session, args, log=print, follow=None):
     """Assemble the capture pipeline for a chosen session. May raise
-    VisionError if the configured reader backend cannot be built."""
+    VisionError if the configured reader backend cannot be built.
+
+    With `follow` ({tournament, switch, target}, from follow_choices)
+    the pipeline follows that Switch through the tournament instead:
+    `session` is the heat it starts on, or None when the Switch has
+    nothing to play yet, and it re-points itself from then on."""
     from vision import make_reader
     from detector import ScreenStabilityDetector
     from capture_flow import CaptureFlow
+    from mapping import session_maps
 
-    # Player numbers follow the order players were entered when the
-    # session was created: first player = P1 (yellow), then P2 (blue),
-    # P3 (red), P4 (green), matching Mario Kart World's fixed colours.
-    number_map = {int(num): person for person, num
-                  in (session.get("player_numbers") or {}).items()}
-    if not number_map:
-        number_map = {i: name for i, name
-                      in enumerate(session.get("players") or [], start=1)}
-    if not number_map:
+    number_map, character_map = session_maps(session or {})
+    if session is not None and not number_map:
         log(f"Warning: session '{session['name']}' has no players, "
             "captured races cannot be matched to people.")
 
-    # Older sessions carry a {person: character} map for the cloud readers;
-    # invert it to {character: person} for matching what a model reads.
-    character_map = {char.strip().lower(): person
-                     for person, char in (session.get("characters") or {}).items()
-                     if person and char}
+    def reader_for(numbers):
+        return make_reader(config, players=set(numbers))
 
-    reader = make_reader(config, players=set(number_map))
+    reader = reader_for(number_map)
 
     det = config["detector"]
     detector = ScreenStabilityDetector(
@@ -907,12 +955,7 @@ def build_flow(config, client, session, args, log=print):
     if templates:
         log(f"{len(templates)} track name(s) known so far.")
 
-    mapped = ", ".join(f"P{n}={name}" for n, name in sorted(number_map.items()))
-    log(f"Capture on, session '{session['name']}'; "
-        f"{mapped or 'no players'}.")
-    # Presence beacon: lights the session page's "capture live" badge.
-    client.start_heartbeat(session["id"])
-    return CaptureFlow(reader, client, session, detector, character_map,
+    flow = CaptureFlow(reader, client, session, detector, character_map,
                        number_map=number_map,
                        save_captures=config.get("save_captures", True),
                        autodetect=not args.no_autodetect,
@@ -920,6 +963,30 @@ def build_flow(config, client, session, args, log=print):
                        lap_reader=lap_reader,
                        track_scanner=TrackScanner(),
                        track_matcher=TrackMatcher(templates))
+
+    mapped = ", ".join(f"P{n}={name}" for n, name in sorted(number_map.items()))
+    if follow is not None:
+        # The follower's heartbeat is the presence beacon too, and it
+        # brings back which heat this Switch should be capturing.
+        from follow import SwitchFollower
+        flow.follower = SwitchFollower(
+            client, follow["tournament"], follow["switch"], target=session,
+            reader_factory=reader_for,
+            # Read flow.log at call time: the dashboard swaps it in
+            # after the flow is built.
+            log=lambda message: flow.log(message))
+        if session is None:
+            flow.status = flow.follower.idle_status()
+        log(f"Capture on, following {flow.follower.label}; "
+            + (f"starting on '{session['name']}': {mapped or 'no players'}."
+               if session is not None else "no heat on it yet."))
+        flow.follower.start()
+    else:
+        log(f"Capture on, session '{session['name']}'; "
+            f"{mapped or 'no players'}.")
+        # Presence beacon: lights the session page's "capture live" badge.
+        client.start_heartbeat(session["id"])
+    return flow
 
 
 def setup_capture(args):
@@ -945,13 +1012,13 @@ def setup_capture(args):
               "Running as a plain preview.")
         return None
 
-    session = choose_session(sessions, args.session)
-    if session is None:
+    session, follow = choose_target(sessions, client.list_targets(), args)
+    if session is None and follow is None:
         print("Capture off, no session selected. Running as a plain preview.")
         return None
 
     try:
-        return build_flow(config, client, session, args)
+        return build_flow(config, client, session, args, follow=follow)
     except VisionError as exc:
         print(f"Capture off, {exc}\nRunning as a plain preview.")
         return None
@@ -986,6 +1053,12 @@ def build_parser():
                         help="flip the preview horizontally")
     parser.add_argument("--session", type=int, metavar="ID",
                         help="Flask session id to attach captured races to")
+    parser.add_argument("--tournament", type=int, metavar="ID",
+                        help="follow a Switch through this tournament, "
+                             "re-pointing at each new heat by itself")
+    parser.add_argument("--switch", type=int, metavar="N",
+                        help="which Switch to follow with --tournament "
+                             "(default: 1)")
     parser.add_argument("--config", metavar="PATH",
                         help="path to config.json (default: next to watch.py)")
     parser.add_argument("--no-autodetect", action="store_true",

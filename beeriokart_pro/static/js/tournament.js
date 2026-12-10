@@ -66,7 +66,7 @@ function _rsNow(heat, card, total) {
   } else if (heat.watcher) {
     how = `<span class="watcher-badge" data-watcher-sid="${heat.session_id}">CAPTURE LIVE</span>`;
   } else {
-    how = '<span class="rs-how warn">📸 Point the watcher at this heat</span>';
+    how = `<span class="rs-how warn">📸 Start the watcher on Switch ${card.num}</span>`;
   }
   return `<div class="rs-slot now">` +
          `<div class="rs-slot-head"><span class="rs-tag">NOW</span>` +

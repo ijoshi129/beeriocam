@@ -294,3 +294,42 @@ def build_run_sheet(status, groups, final, switches, capture, champion=''):
                     f'{_join(h["title"].title() for h in stuck)} to move '
                     'on. ' + headline)
     return {'action': action, 'headline': headline, 'switches': cards}
+
+
+# ── Capture target ────────────────────────────────────────────
+def _raced(block):
+    """Races run in a heat so far, counting ones waiting for review."""
+    return block.get('race_count', 0) + block.get('pending_count', 0)
+
+
+def _full(block):
+    """Every race of the heat has been run. Captured races still
+    waiting for review count: the players have moved on even if the
+    admin has not confirmed yet."""
+    return _raced(block) >= block.get('races_target', 0)
+
+
+def capture_target(status, groups, final, switch, current=None):
+    """The heat a watcher on `switch` should be posting to right now,
+    or None when there is nothing for it to capture.
+
+    It is the first heat in that Switch's queue with races left to
+    run. `current` is the session id the watcher is on: a heat it has
+    already started is kept until it fills, so discarding a bad read
+    from an earlier heat (which reopens it) cannot drag the watcher
+    back while the next group is mid-heat.
+    """
+    if status == 'complete':
+        return None
+    if status == 'final':
+        if (final and (final.get('switch') or 1) == switch
+                and not _full(final)):
+            return final
+        return None
+    queue = sorted((g for g in groups if (g.get('switch') or 1) == switch),
+                   key=lambda g: (g.get('order') or 0, g.get('label', '')))
+    left = [g for g in queue if not _full(g)]
+    for heat in left:
+        if heat.get('session_id') == current and _raced(heat):
+            return heat
+    return left[0] if left else None

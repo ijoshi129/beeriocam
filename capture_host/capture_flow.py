@@ -113,7 +113,9 @@ class CaptureFlow:
                  track_scanner=None, track_matcher=None):
         self.reader = reader
         self.client = client
-        self.session = session            # dict: id, name, players
+        self.session = session            # dict: id, name, players;
+                                          # None = following, no heat
+        self.follower = None              # optional SwitchFollower
         self.detector = detector
         self.character_map = character_map  # {character_lower: person}
         self.number_map = number_map or {}  # {player_number: person}
@@ -139,6 +141,43 @@ class CaptureFlow:
         self._panel_hold = False          # posted; panel still on screen
         self._panel_clear_streak = 0
 
+    # ── following a Switch ────────────────────────────────────
+    @property
+    def session_name(self):
+        """What this flow is capturing, for window titles and panels."""
+        if self.session is not None:
+            return self.session["name"]
+        return self._idle_status()
+
+    def _idle_status(self):
+        if self.follower is not None:
+            return self.follower.idle_status()
+        return "no session"
+
+    def can_retarget(self):
+        """True between races: nothing is being timed, read, or waiting
+        to post, so the roster can change without a race landing in the
+        wrong heat. An idle flow has nothing to protect."""
+        if self.session is None:
+            return True
+        if self._burst is not None:
+            return False
+        if self.lap_reader is not None and self.lap_reader.in_race:
+            return False
+        return self._fallback_deadline is None
+
+    def retarget(self, session, number_map, character_map, reader=None):
+        """Point the flow at another session and roster, or at nothing
+        (session None). Detector state and the post-panel hold carry
+        over on purpose: a results panel still on screen from the heat
+        that just ended must not post again under the new names."""
+        self.session = session
+        self.number_map = number_map or {}
+        self.character_map = character_map or {}
+        if reader is not None:
+            self.reader = reader
+        self.status = "watching" if session is not None else self._idle_status()
+
     def on_frame(self, frame, t=None):
         """Call every frame. Fires a capture when the screen stabilises
         or when score bars appear; tracks lap times in the background.
@@ -161,10 +200,22 @@ class CaptureFlow:
                 line = self.lap_session.feed(kind, player, ts)
                 if line:
                     self.log(f"  laps: {line}")
+        if self.follower is not None:
+            # After the lap reader has had this frame, so a race that
+            # ended on it already holds the flow on its own heat.
+            self.follower.sync(self)
         if (self.track_scanner is not None
                 and not (self.lap_reader is not None
                          and self.lap_reader.in_race)):
             self.track_scanner.update(frame)
+        if self.session is None:
+            # Following a Switch that has no heat right now. Lap and
+            # track tracking above keep running, so a race already
+            # under way when a heat arrives is timed from its start,
+            # but nothing is read and nothing posts.
+            self._fallback_deadline = None
+            self.status = self._idle_status()
+            return
         if self._burst is not None:
             self._burst_collect(frame)
             return
@@ -301,6 +352,9 @@ class CaptureFlow:
     # ── single-frame path (manual key, cloud backends) ───────────
     def capture(self, frame, manual=False):
         """Read one frame; if it is a results screen, post it."""
+        if self.session is None:
+            self.log(f"nothing to post to: {self._idle_status()}.")
+            return
         self.status = "reading..."
         why = "manual capture" if manual else "stable screen detected"
         self.log(f"{why} - reading the results panel...")
