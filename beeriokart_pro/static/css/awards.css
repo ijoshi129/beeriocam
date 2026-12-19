@@ -42,22 +42,21 @@ body:has(.awards-stage[open]) { overflow: hidden; }
 .award-medal img { width: 76%; height: 76%; object-fit: contain;
   filter: drop-shadow(0 .04em .05em #0008); }
 .award-medal::after { right: auto; left: 121%; transform: scaleX(-1) skewX(19deg); }
+/* Nunito has no italic, so the browser slants the title and its last letter
+   leans past the box; the tight tracking does the same to the name. Pad both
+   sides so that ink stays inside the box (and centred) in browsers that clip
+   text to it, such as while the card animates in. */
 .awards-stage article h2 {
   font: 1000 italic min(7vmin, 8.3vw)/1.05 var(--body-font);
   color: white; text-shadow: 0 .08em #161839; text-transform: uppercase;
-  letter-spacing: -.025em; max-width: 100%;
+  letter-spacing: -.025em; max-width: 100%; padding-inline: .2em;
 }
 .awards-stage article strong {
   color: var(--gold); font-size: clamp(4.4vmin, calc(130vw / var(--letters)), 15vmin);
   line-height: 1; font-weight: 1000; letter-spacing: -.045em; max-width: 100%;
-  text-shadow: 0 .045em #ac551e, 0 .085em #141736;
+  padding-inline: .1em; text-shadow: 0 .045em #ac551e, 0 .085em #141736;
 }
 .awards-stage article p { color: #e2e5ff; font-size: 1.55em; margin-top: 1.8vmin; }
-.awards-stage small {
-  font-size: .55em; text-transform: uppercase; vertical-align: middle;
-  letter-spacing: .09em; background: #363669; color: #cdc9ff;
-  border-radius: .4em; padding: .36em .65em; margin-right: .35em;
-}
 .awards-stage footer { color: #b6bfec; font-size: .79em; }
 .awards-stage button {
   background: #ffffff0d; border: 1px solid #ffffff45; color: white;
