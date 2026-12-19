@@ -83,8 +83,7 @@ const showAwards = (() => {
             ? `<img src="${esc(award.image)}" alt="">` : award?.icon || '🏆'}</div>
           <h2>${esc(award?.title || tournament.name)}</h2>
           <strong style="--letters:${Math.max(10, winners.length)}">${esc(winners)}</strong>
-          <p>${award?.estimate ? '<small>Estimate</small>' : ''}
-            ${esc(award?.detail || 'Before we crown the champion…')}</p>`;
+          <p>${esc(award?.detail || 'Before we crown the champion…')}</p>`;
         stage.querySelector('.award-progress').innerHTML = awards.map((_, i) =>
           `<i class="${i < index ? 'past' : i === index ? 'playing' : ''}"></i>`).join('');
         stage.style.setProperty('--remaining', remaining + 'ms');
