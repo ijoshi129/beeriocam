@@ -121,6 +121,21 @@ are linked to a racer land on their own player page.
 * Removing a user on the USERS page only resets them. To keep someone
   out, remove them from the Access policy.
 
+## Read-only export
+
+Scripts can read a night's data without signing in, using the export
+token from the capture settings (admins only) in an `X-Export-Token`
+header. It is separate from the capture token and cannot change anything.
+
+- `GET /api/export`: every tournament, casual night and plain session
+- `GET /api/export/tournaments/<id>`: the overview plus every session,
+  with places, laps, finish times, penalties and standings per race
+- `GET /api/export/sessions/<id>`: one session
+- `GET /api/export/captures/<race id>.jpg`: the frame a race was read from
+
+Use the app's LAN address: the public name goes through Cloudflare
+Access. Video clips are not here; they stay on the watcher's machine.
+
 ## Race review and penalties
 
 The session's **Review** button lets a host correct an unknown track or

@@ -155,6 +155,27 @@
           </div>
         </div>
 
+        <div class="form-group">
+          <label class="form-label">READ-ONLY EXPORT TOKEN</label>
+          <div class="form-row">
+            <input type="text" id="exportTokenInput" class="form-control"
+                   readonly value="…"
+                   onclick="this.select()">
+            <button class="btn btn-blue btn-nav" id="copyExportTokenBtn"
+                    onclick="copyExportToken()">
+              COPY
+            </button>
+            <button class="btn btn-red btn-nav"
+                    onclick="regenerateExportToken()">
+              ♻️ NEW
+            </button>
+          </div>
+          <div class="form-hint">
+            Lets a script read races, laps and standings from
+            <strong>/api/export</strong>. It cannot change anything.
+          </div>
+        </div>
+
       </div>
       <div class="modal-footer">
         <button class="btn btn-gray" onclick="closeCaptureModal()">CLOSE</button>

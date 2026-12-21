@@ -329,6 +329,10 @@ def init_db():
     conn.execute(
         "INSERT OR IGNORE INTO settings (key, value) VALUES ('capture_token', ?)",
         (CAPTURE_TOKEN_ENV or secrets.token_hex(16),))
+    # Read-only token for the export API, made the same way.
+    conn.execute(
+        "INSERT OR IGNORE INTO settings (key, value) VALUES ('export_token', ?)",
+        (secrets.token_hex(16),))
 
     # Tournaments: groups -> grand final. Child sessions carry the link
     # (tournament_id / stage / group_label); a plain session leaves all
@@ -614,6 +618,20 @@ def require_capture_token(f):
         supplied = request.headers.get('X-Capture-Token', '')
         if not hmac.compare_digest(supplied, token):
             return jsonify({'error': 'Invalid capture token'}), 403
+        return f(*args, **kwargs)
+    return decorated
+
+
+def require_export_token(f):
+    """Header-token auth for the read-only export API. A separate token
+    from the capture host's, so holding it never allows a change."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        token = get_setting('export_token')
+        supplied = request.headers.get('X-Export-Token', '')
+        if not token or not hmac.compare_digest(supplied.encode(),
+                                                token.encode()):
+            return jsonify({'error': 'Invalid export token'}), 403
         return f(*args, **kwargs)
     return decorated
 
@@ -1562,6 +1580,14 @@ def session_data(session_id):
     if not sess:
         conn.close()
         return jsonify({'error': 'Session not found'}), 404
+    payload = _session_payload(conn, sess)
+    conn.close()
+    return jsonify(payload)
+
+
+def _session_payload(conn, sess):
+    """The dict behind a session's /data poll and its export."""
+    session_id = sess['id']
     races_raw = conn.execute(
         "SELECT * FROM races WHERE session_id = ? AND status = 'confirmed' "
         "ORDER BY race_num",
@@ -1575,7 +1601,6 @@ def session_data(session_id):
     races_display = [_race_display(r) for r in races_raw]
     next_num = _next_race_number(conn, session_id)
     _annotate_lap_feats(conn, races_display)
-    conn.close()
 
     players_list = json.loads(dict(sess).get('players') or '[]')
     standings    = calculate_standings(races_raw, canonical_players=players_list)
@@ -1586,7 +1611,7 @@ def session_data(session_id):
     player_colors = {name: PLAYER_COLORS[i]
                      for i, name in enumerate(players_list[:4])}
 
-    return jsonify({
+    return {
         'scores':        _score_version([*races_raw, *pending_raw]),
         'races':         races_display,
         'pending':       pending_display,
@@ -1597,7 +1622,7 @@ def session_data(session_id):
         'drunk_curve':   _drunk_curve(races_display, players_list),
         'fanfare_style': get_setting('fanfare_style', 'takeover'),
         'next_race_num': next_num,
-    })
+    }
 
 
 @app.route('/sessions/<int:session_id>/races', methods=['POST'])
@@ -3332,6 +3357,7 @@ def capture_token_info():
     return jsonify({
         'token': get_capture_token(),
         'env_override': bool(CAPTURE_TOKEN_ENV),
+        'export_token': get_setting('export_token'),
         'base_url': request.host_url.rstrip('/'),
         'auto_confirm': get_setting('auto_confirm', '0') == '1',
         'fanfare_style': get_setting('fanfare_style', 'takeover'),
@@ -3379,6 +3405,82 @@ def capture_token_regenerate():
     conn.commit()
     conn.close()
     return jsonify({'token': token})
+
+
+@app.route('/api/settings/export-token/regenerate', methods=['POST'])
+@require_admin
+def export_token_regenerate():
+    """Replace the export token. The old one stops working at once."""
+    token = secrets.token_hex(16)
+    set_setting('export_token', token)
+    return jsonify({'token': token})
+
+
+# ── Export API (read-only, for scripts such as a video edit) ──
+def _export_sessions(conn, rows):
+    return [{**_session_payload(conn, s),
+             'id': s['id'], 'name': s['name'], 'created_at': s['created_at'],
+             'stage': s['stage'], 'group_label': s['group_label'],
+             'characters': json.loads(s['characters'] or '{}')}
+            for s in rows]
+
+
+@app.route('/api/export', methods=['GET'])
+@require_export_token
+def export_index():
+    """What there is to export: every tournament and casual night, and
+    the sessions that belong to neither."""
+    conn = get_db(snapshot=True)
+    tournaments = [dict(r) for r in conn.execute(
+        'SELECT id, name, kind, status, champion, created_at '
+        'FROM tournaments ORDER BY created_at DESC, id DESC')]
+    sessions = [dict(r) for r in conn.execute(
+        'SELECT id, name, created_at FROM sessions '
+        'WHERE tournament_id IS NULL ORDER BY created_at DESC, id DESC')]
+    conn.close()
+    return jsonify({'tournaments': tournaments, 'sessions': sessions})
+
+
+@app.route('/api/export/tournaments/<int:tournament_id>', methods=['GET'])
+@require_export_token
+def export_tournament(tournament_id):
+    """A whole tournament or casual night in one document: the overview
+    its page shows, plus every session with its races in full."""
+    conn = get_db(snapshot=True)
+    trow = conn.execute('SELECT * FROM tournaments WHERE id = ?',
+                        (tournament_id,)).fetchone()
+    if not trow:
+        conn.close()
+        return jsonify({'error': 'Tournament not found'}), 404
+    overview = (_night_overview if _is_night(trow)
+                else _tournament_overview)(conn, trow)
+    rows = conn.execute('SELECT * FROM sessions WHERE tournament_id = ? '
+                        'ORDER BY id', (tournament_id,)).fetchall()
+    sessions = _export_sessions(conn, rows)
+    conn.close()
+    return jsonify({'overview': overview, 'sessions': sessions,
+                    'points': POINTS})
+
+
+@app.route('/api/export/sessions/<int:session_id>', methods=['GET'])
+@require_export_token
+def export_session(session_id):
+    """One session with its races in full."""
+    conn = get_db(snapshot=True)
+    rows = conn.execute('SELECT * FROM sessions WHERE id = ?',
+                        (session_id,)).fetchall()
+    sessions = _export_sessions(conn, rows)
+    conn.close()
+    if not sessions:
+        return jsonify({'error': 'Session not found'}), 404
+    return jsonify({**sessions[0], 'points': POINTS})
+
+
+@app.route('/api/export/captures/<int:race_id>.jpg', methods=['GET'])
+@require_export_token
+def export_capture(race_id):
+    """The frame a race was read from."""
+    return send_from_directory(CAPTURES_DIR, f'{race_id}.jpg')
 
 
 # ── Capture host API ──────────────────────────────────────────

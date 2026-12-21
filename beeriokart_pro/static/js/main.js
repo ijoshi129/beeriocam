@@ -2016,6 +2016,8 @@ async function openCaptureModal() {
     const data = await resp.json();
     const input = document.getElementById('captureTokenInput');
     if (input) input.value = data.token || '(no token)';
+    const exportInput = document.getElementById('exportTokenInput');
+    if (exportInput) exportInput.value = data.export_token || '(no token)';
     const base = document.getElementById('captureBaseUrl');
     if (base) base.textContent = data.base_url || window.location.origin;
     const regen = document.getElementById('regenTokenBtn');
@@ -2077,9 +2079,12 @@ function closeCaptureModal() {
   document.getElementById('captureModal')?.classList.remove('active');
 }
 
-async function copyCaptureToken() {
-  const input = document.getElementById('captureTokenInput');
-  const btn   = document.getElementById('copyTokenBtn');
+const copyCaptureToken = () => copyToken('captureTokenInput', 'copyTokenBtn');
+const copyExportToken  = () => copyToken('exportTokenInput', 'copyExportTokenBtn');
+
+async function copyToken(inputId, btnId) {
+  const input = document.getElementById(inputId);
+  const btn   = document.getElementById(btnId);
   if (!input) return;
   try {
     await navigator.clipboard.writeText(input.value);
@@ -2106,6 +2111,26 @@ async function regenerateCaptureToken() {
       const input = document.getElementById('captureTokenInput');
       if (input) input.value = data.token;
       showToast('success', 'New capture token generated. Update the watcher config');
+    } else {
+      showToast('error', data.error || 'Could not regenerate the token');
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('error', 'Network error');
+  }
+}
+
+async function regenerateExportToken() {
+  if (!confirm('Make a new export token? Scripts using the old one stop '
+               + 'working until they are given the new one.')) return;
+  try {
+    const resp = await fetch('/api/settings/export-token/regenerate',
+                             { method: 'POST' });
+    const data = await resp.json();
+    if (data.token) {
+      const input = document.getElementById('exportTokenInput');
+      if (input) input.value = data.token;
+      showToast('success', 'New export token generated');
     } else {
       showToast('error', data.error || 'Could not regenerate the token');
     }
@@ -2396,6 +2421,8 @@ window.openCaptureModal       = openCaptureModal;
 window.closeCaptureModal      = closeCaptureModal;
 window.copyCaptureToken       = copyCaptureToken;
 window.regenerateCaptureToken = regenerateCaptureToken;
+window.copyExportToken        = copyExportToken;
+window.regenerateExportToken  = regenerateExportToken;
 window.setAutoConfirm         = setAutoConfirm;
 window.reopenRace             = reopenRace;
 window.showToast              = showToast;

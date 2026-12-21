@@ -311,6 +311,56 @@ def test_capture_api_needs_no_sso(client):
     assert r.status_code == 200
 
 
+def test_export_api_is_read_only_and_needs_its_own_token(client):
+    login(client)
+    tid = make_tournament(client).get_json()['id']
+    sid = tdata(client, tid)['groups'][0]['session_id']
+    add_race(client, sid, ['Maya', 'Ishaan', 'Chris', 'Sam'])
+    solo = make_session(client)
+    night = client.post('/nights', json={
+        'name': 'Casual', 'players': [{'name': n} for n in 'ABCDE']}).get_json()
+    token = client.get('/api/settings/capture-token').get_json()['export_token']
+    captured = client.post(
+        '/api/capture/race', headers={'X-Capture-Token': 'testtoken'},
+        json={'session_id': solo, 'results': {'places': {'1st': 'P One'}},
+              'lap_times': {'P One': [40.5, 41.25]}}).get_json()
+    logout(client)
+
+    for bad in ({}, {'X-Export-Token': 'testtoken'}, {'X-Export-Token': 'é'}):
+        for path in ('', f'/tournaments/{tid}', f'/sessions/{solo}',
+                     '/captures/1.jpg'):
+            assert client.get('/api/export' + path, headers=bad).status_code == 403
+
+    hdrs = {'X-Export-Token': token}
+    index = client.get('/api/export', headers=hdrs).get_json()
+    assert tid in [t['id'] for t in index['tournaments']]
+    assert [s['id'] for s in index['sessions']] == [solo]
+
+    full = client.get(f'/api/export/tournaments/{tid}', headers=hdrs)
+    assert ADMIN_EMAIL not in full.get_data(as_text=True)
+    first = next(s for s in full.get_json()['sessions'] if s['id'] == sid)
+    assert first['races'][0]['results']['places']['1st'] == 'Maya'
+    assert first['standings'][0]['player'] == 'Maya'
+
+    assert client.get(f"/api/export/tournaments/{night['id']}",
+                      headers=hdrs).status_code == 200
+    one = client.get(f'/api/export/sessions/{solo}', headers=hdrs).get_json()
+    assert one['pending'][0]['id'] == captured['race_id']
+    assert one['pending'][0]['lap_times'] == {'P One': [40.5, 41.25]}
+    assert client.get('/api/export/sessions/999', headers=hdrs).status_code == 404
+
+    # The token opens nothing else, and is not the capture token.
+    assert client.get(f'/tournaments/{tid}/data', headers=hdrs).status_code == 401
+    assert client.get('/api/capture/sessions',
+                      headers={'X-Capture-Token': token}).status_code == 403
+
+    login(client, 'driver')
+    assert client.post('/api/settings/export-token/regenerate').status_code == 403
+    login(client)
+    assert client.post('/api/settings/export-token/regenerate').status_code == 200
+    assert client.get('/api/export', headers=hdrs).status_code == 403
+
+
 def test_logout_ends_access_session(client):
     login(client)
     r = client.get('/logout')
